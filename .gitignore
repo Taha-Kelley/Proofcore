@@ -1,0 +1,64 @@
+# Rust / Cargo
+target/
+**/target/
+*.pdb
+*.rlib
+*.rmeta
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Tauri / Android generated output and signing material
+gui/src-tauri/gen/
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+local.properties
+
+# Runtime data, local vaults and exports
+vault/
+vault.previous-*/
+verified/
+*.log
+*.tmp
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+
+# Archives (the golden test bundle is a tracked fixture)
+*.zip
+*.tar
+*.tgz
+*.gz
+*.7z
+!proofcore/testdata/golden/bundle.zip
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS / editors / tools
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo

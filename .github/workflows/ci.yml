@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core tests (Rust, Linux)
+    runs-on: ubuntu-latest
+    steps:
+      # This repository uses Git's SHA-256 object format, which the hosted
+      # runner's actions/checkout cannot fetch yet; download the source archive.
+      - name: Download source archive
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -sS --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SOURCE_SHA}" \
+            -o "$RUNNER_TEMP/source.tar.gz"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1 -C "$GITHUB_WORKSPACE"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python verifier dependency
+        run: python -m pip install "cryptography>=47"
+
+      - name: Show test prerequisites
+        run: |
+          openssl version
+          python3 --version
+          python3 -c "import cryptography; print('cryptography', cryptography.__version__)"
+          cargo --version
+
+      - name: Run core tests
+        working-directory: proofcore
+        run: cargo test --release --no-fail-fast
+
+  gui-frontend:
+    name: GUI frontend (lint and build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -sS --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SOURCE_SHA}" \
+            -o "$RUNNER_TEMP/source.tar.gz"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1 -C "$GITHUB_WORKSPACE"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+
+      - name: Install dependencies, lint and build
+        working-directory: gui
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+  gui-rust:
+    name: GUI Rust tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Download source archive
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "source.tar.gz"
+          curl.exe -sS --fail --location --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/$env:SOURCE_SHA" -o $archive
+          tar.exe -xzf $archive --strip-components=1 -C "$env:GITHUB_WORKSPACE"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+
+      - name: Install OpenSSL CLI
+        shell: pwsh
+        run: |
+          if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
+            choco install openssl --no-progress -y
+          }
+
+      - name: Verify OpenSSL CLI
+        shell: pwsh
+        run: openssl version
+
+      - name: Build frontend (needed by the Tauri build script)
+        working-directory: gui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run GUI Rust tests
+        working-directory: gui/src-tauri
+        run: cargo test

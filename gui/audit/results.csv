@@ -1,0 +1,541 @@
+id,category,name,expect,min_difficulty,rust_verdict,rust_proven_time,python_verdict,python_proven_time,outcome,notes
+1,ots-byte-flip,flip byte 0 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+2,ots-byte-flip,flip byte 1 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+3,ots-byte-flip,flip byte 2 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+4,ots-byte-flip,flip byte 3 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+5,ots-byte-flip,flip byte 4 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+6,ots-byte-flip,flip byte 5 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+7,ots-byte-flip,flip byte 6 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+8,ots-byte-flip,flip byte 7 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+9,ots-byte-flip,flip byte 8 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+10,ots-byte-flip,flip byte 9 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+11,ots-byte-flip,flip byte 10 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+12,ots-byte-flip,flip byte 11 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+13,ots-byte-flip,flip byte 12 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+14,ots-byte-flip,flip byte 13 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+15,ots-byte-flip,flip byte 14 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+16,ots-byte-flip,flip byte 15 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+17,ots-byte-flip,flip byte 16 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+18,ots-byte-flip,flip byte 17 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+19,ots-byte-flip,flip byte 18 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+20,ots-byte-flip,flip byte 19 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+21,ots-byte-flip,flip byte 20 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+22,ots-byte-flip,flip byte 21 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+23,ots-byte-flip,flip byte 22 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+24,ots-byte-flip,flip byte 23 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+25,ots-byte-flip,flip byte 24 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+26,ots-byte-flip,flip byte 25 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+27,ots-byte-flip,flip byte 26 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+28,ots-byte-flip,flip byte 27 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+29,ots-byte-flip,flip byte 28 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+30,ots-byte-flip,flip byte 29 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+31,ots-byte-flip,flip byte 30 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+32,ots-byte-flip,flip byte 31 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported OpenTimestamps file
+33,ots-byte-flip,flip byte 32 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported OpenTimestamps file
+34,ots-byte-flip,flip byte 33 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+35,ots-byte-flip,flip byte 34 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+36,ots-byte-flip,flip byte 35 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+37,ots-byte-flip,flip byte 36 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+38,ots-byte-flip,flip byte 37 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+39,ots-byte-flip,flip byte 38 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+40,ots-byte-flip,flip byte 39 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+41,ots-byte-flip,flip byte 40 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+42,ots-byte-flip,flip byte 41 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+43,ots-byte-flip,flip byte 42 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+44,ots-byte-flip,flip byte 43 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+45,ots-byte-flip,flip byte 44 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+46,ots-byte-flip,flip byte 45 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+47,ots-byte-flip,flip byte 46 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+48,ots-byte-flip,flip byte 47 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+49,ots-byte-flip,flip byte 48 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+50,ots-byte-flip,flip byte 49 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+51,ots-byte-flip,flip byte 50 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+52,ots-byte-flip,flip byte 51 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+53,ots-byte-flip,flip byte 52 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+54,ots-byte-flip,flip byte 53 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+55,ots-byte-flip,flip byte 54 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+56,ots-byte-flip,flip byte 55 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+57,ots-byte-flip,flip byte 56 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+58,ots-byte-flip,flip byte 57 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+59,ots-byte-flip,flip byte 58 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+60,ots-byte-flip,flip byte 59 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+61,ots-byte-flip,flip byte 60 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+62,ots-byte-flip,flip byte 61 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+63,ots-byte-flip,flip byte 62 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+64,ots-byte-flip,flip byte 63 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+65,ots-byte-flip,flip byte 64 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+66,ots-byte-flip,flip byte 65 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+67,ots-byte-flip,flip byte 66 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+68,ots-byte-flip,flip byte 67 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+69,ots-byte-flip,flip byte 68 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+70,ots-byte-flip,flip byte 69 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+71,ots-byte-flip,flip byte 70 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+72,ots-byte-flip,flip byte 71 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+73,ots-byte-flip,flip byte 72 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+74,ots-byte-flip,flip byte 73 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+75,ots-byte-flip,flip byte 74 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+76,ots-byte-flip,flip byte 75 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+77,ots-byte-flip,flip byte 76 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+78,ots-byte-flip,flip byte 77 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+79,ots-byte-flip,flip byte 78 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+80,ots-byte-flip,flip byte 79 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+81,ots-byte-flip,flip byte 80 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+82,ots-byte-flip,flip byte 81 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+83,ots-byte-flip,flip byte 82 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+84,ots-byte-flip,flip byte 83 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported timestamp operation
+85,ots-byte-flip,flip byte 84 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+86,ots-byte-flip,flip byte 85 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+87,ots-byte-flip,flip byte 86 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+88,ots-byte-flip,flip byte 87 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+89,ots-byte-flip,flip byte 88 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+90,ots-byte-flip,flip byte 89 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+91,ots-byte-flip,flip byte 90 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+92,ots-byte-flip,flip byte 91 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+93,ots-byte-flip,flip byte 92 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+94,ots-byte-flip,flip byte 93 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+95,ots-byte-flip,flip byte 94 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported timestamp operation
+96,ots-byte-flip,flip byte 95 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported timestamp operation
+97,ots-byte-flip,flip byte 96 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported timestamp operation
+98,ots-byte-flip,flip byte 97 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+99,ots-byte-flip,flip byte 98 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+100,ots-byte-flip,flip byte 99 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+101,ots-byte-flip,flip byte 100 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+102,ots-byte-flip,flip byte 101 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+103,ots-byte-flip,flip byte 102 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+104,ots-byte-flip,flip byte 103 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+105,ots-byte-flip,flip byte 104 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+106,ots-byte-flip,flip byte 105 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: attestation trailing bytes
+107,ots-byte-flip,flip byte 106 mask 0x01,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: attestation trailing bytes
+108,ots-byte-flip,flip byte 107 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+109,ots-byte-flip,flip byte 108 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+110,ots-byte-flip,flip byte 109 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+111,ots-byte-flip,flip byte 110 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+112,ots-byte-flip,flip byte 111 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+113,ots-byte-flip,flip byte 112 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+114,ots-byte-flip,flip byte 113 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+115,ots-byte-flip,flip byte 114 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+116,ots-byte-flip,flip byte 115 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+117,ots-byte-flip,flip byte 116 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+118,ots-byte-flip,flip byte 117 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+119,ots-byte-flip,flip byte 118 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+120,ots-byte-flip,flip byte 119 mask 0x01,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+121,index-byte-flip,flip byte 0 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,malformed data: truncated
+122,index-byte-flip,flip byte 116 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+123,index-byte-flip,flip byte 233 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+124,index-byte-flip,flip byte 350 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+125,index-byte-flip,flip byte 467 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+126,index-byte-flip,flip byte 584 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+127,index-byte-flip,flip byte 701 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+128,index-byte-flip,flip byte 818 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+129,index-byte-flip,flip byte 935 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+130,index-byte-flip,flip byte 1052 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+131,index-byte-flip,flip byte 1169 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+132,index-byte-flip,flip byte 1286 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+133,index-byte-flip,flip byte 1403 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+134,index-byte-flip,flip byte 1520 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+135,index-byte-flip,flip byte 1637 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+136,index-byte-flip,flip byte 1754 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+137,index-byte-flip,flip byte 1871 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+138,index-byte-flip,flip byte 1988 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+139,index-byte-flip,flip byte 2105 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+140,index-byte-flip,flip byte 2222 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+141,index-byte-flip,flip byte 2339 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+142,index-byte-flip,flip byte 2456 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+143,index-byte-flip,flip byte 2573 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+144,index-byte-flip,flip byte 2690 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+145,index-byte-flip,flip byte 2807 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+146,index-byte-flip,flip byte 2924 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+147,index-byte-flip,flip byte 3041 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+148,index-byte-flip,flip byte 3158 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+149,index-byte-flip,flip byte 3275 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+150,index-byte-flip,flip byte 3392 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+151,index-byte-flip,flip byte 3509 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+152,index-byte-flip,flip byte 3626 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+153,index-byte-flip,flip byte 3743 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+154,index-byte-flip,flip byte 3860 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+155,index-byte-flip,flip byte 3977 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+156,index-byte-flip,flip byte 4094 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+157,index-byte-flip,flip byte 4211 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+158,index-byte-flip,flip byte 4328 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+159,index-byte-flip,flip byte 4445 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+160,index-byte-flip,flip byte 4562 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+161,index-byte-flip,flip byte 4679 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+162,index-byte-flip,flip byte 4796 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+163,index-byte-flip,flip byte 4913 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+164,index-byte-flip,flip byte 5030 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+165,index-byte-flip,flip byte 5147 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+166,index-byte-flip,flip byte 5264 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+167,index-byte-flip,flip byte 5381 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+168,index-byte-flip,flip byte 5498 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+169,index-byte-flip,flip byte 5615 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+170,index-byte-flip,flip byte 5732 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+171,index-byte-flip,flip byte 5849 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+172,index-byte-flip,flip byte 5966 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+173,index-byte-flip,flip byte 6083 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+174,index-byte-flip,flip byte 6200 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+175,index-byte-flip,flip byte 6317 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+176,index-byte-flip,flip byte 6434 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+177,index-byte-flip,flip byte 6551 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+178,index-byte-flip,flip byte 6668 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+179,index-byte-flip,flip byte 6785 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+180,index-byte-flip,flip byte 6902 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+181,index-byte-flip,flip byte 7019 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+182,index-byte-flip,flip byte 7136 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+183,index-byte-flip,flip byte 7253 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+184,index-byte-flip,flip byte 7370 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+185,index-byte-flip,flip byte 7487 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+186,index-byte-flip,flip byte 7604 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+187,index-byte-flip,flip byte 7721 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+188,index-byte-flip,flip byte 7838 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+189,index-byte-flip,flip byte 7955 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+190,index-byte-flip,flip byte 8072 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+191,index-byte-flip,flip byte 8189 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+192,index-byte-flip,flip byte 8306 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+193,index-byte-flip,flip byte 8423 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+194,index-byte-flip,flip byte 8540 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+195,index-byte-flip,flip byte 8657 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+196,index-byte-flip,flip byte 8774 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+197,index-byte-flip,flip byte 8891 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+198,index-byte-flip,flip byte 9008 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+199,index-byte-flip,flip byte 9125 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+200,index-byte-flip,flip byte 9242 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+201,index-byte-flip,flip byte 9359 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+202,index-byte-flip,flip byte 9476 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+203,index-byte-flip,flip byte 9593 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+204,index-byte-flip,flip byte 9710 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+205,index-byte-flip,flip byte 9827 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+206,index-byte-flip,flip byte 9944 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+207,index-byte-flip,flip byte 10061 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+208,index-byte-flip,flip byte 10178 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+209,index-byte-flip,flip byte 10295 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+210,index-byte-flip,flip byte 10412 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+211,index-byte-flip,flip byte 10529 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+212,index-byte-flip,flip byte 10646 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+213,index-byte-flip,flip byte 10763 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+214,index-byte-flip,flip byte 10880 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+215,index-byte-flip,flip byte 10997 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+216,index-byte-flip,flip byte 11114 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+217,index-byte-flip,flip byte 11231 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: not part of the signed tree
+218,index-byte-flip,flip byte 11348 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.tyt: not part of the signed tree
+219,index-byte-flip,flip byte 11465 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: not part of the signed tree
+220,index-byte-flip,flip byte 11582 of 11699,reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+221,header-time-ots,"tip 1009 declared, only header 1000 present (10 conf from 1 header)",reject,0.0,VALID,1790000000,VALID,1790000000,FORGERY,
+222,header-time-ots,"tip 1005 declared, only header 1000 present (6 conf from 1 header)",reject,0.0,VALID,1790000000,VALID,1790000000,FORGERY,
+223,header-time-ots,"tip 1004 declared, header 1000 (5 conf -> pending)",pending,0.0,PENDING,,PENDING,,PASS,
+224,header-time-ots,"tip 1000, header 1000 (1 conf -> pending)",pending,0.0,PENDING,,PENDING,,PASS,
+225,header-time-ots,"no tip line, header 1000 (1 conf -> pending)",pending,0.0,PENDING,,PENDING,,PASS,
+226,header-time-ots,header at 1001 but attestation names 1000,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,not found: header 1000
+227,header-time-ots,tip 1009 with no header lines,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,not found: header 1000
+228,header-time-ots,tip huge 4000000000 with one header 1000,reject,0.0,VALID,1790000000,VALID,1790000000,FORGERY,
+229,header-time-ots,header at height 0 instead of 1000,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,not found: header 1000
+230,header-time-ots,header time byte flipped (PoW breaks),unverifiable,0.0,VALID,1790000001,VALID,1790000001,POLICY-VALID,mutated header still met the test PoW target at min_difficulty 0; rejected by default floor
+231,header-time-ots,header merkle root byte flipped (mismatch),invalid,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+232,header-time-ots,header nonce byte flipped (PoW breaks),unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+233,header-time-ots,header bits lowered to easy target (PoW fails),unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+234,header-time-ots,header hex truncated to 79 bytes,reject,0.0,PARSE-REJECT,,n/a,,PASS-REJECTED,headers rejected: malformed data: header must be 80 bytes
+235,header-time-ots,header hex 81 bytes,reject,0.0,PARSE-REJECT,,n/a,,PASS-REJECTED,headers rejected: malformed data: header must be 80 bytes
+236,header-time-ots,header non-hex characters,reject,0.0,PARSE-REJECT,,n/a,,PASS-REJECTED,headers rejected: malformed data: header hex
+237,header-time-ots,duplicate height 1000: real then fake (last wins -> invalid),invalid,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+238,header-time-ots,duplicate height 1000: fake then real (last wins -> valid),valid_same,0.0,VALID,1790000000,VALID,1790000000,PASS,
+239,header-time-ots,"easy-mined forged header, early time, min_difficulty 0",policy,0.0,VALID,1789000000,VALID,1789000000,POLICY-VALID,
+240,header-time-ots,"easy-mined forged header, early time, default 1e12",unverifiable,1000000000000.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+241,header-time-ots,"easy-mined forged header, early time, min_difficulty 1.0",unverifiable,1.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+242,header-time-ots,"easy-mined forged header, early time, min_difficulty 1e-6",policy,1e-06,VALID,1789000000,VALID,1789000000,POLICY-VALID,
+243,header-time-ots,"easy-mined forged header, future time, min_difficulty 0",policy,0.0,VALID,2105360000,VALID,2105360000,POLICY-VALID,
+244,header-time-ots,"easy-mined forged header, future time, default 1e12",unverifiable,1000000000000.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+245,header-time-ots,forged header claims hard bits 0x1d00ffff without work,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+246,header-time-ots,forged header with bits zero,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+247,header-time-ots,forged header with bits exponent 33,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+248,header-time-ots,forged header with bits negative mantissa,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+249,header-time-ots,forged header with bits zero mantissa,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+250,header-time-ots,forged header with bits exponent 2,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+251,header-time-ots,forged header at 999 while proof names 1000,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,not found: header 1000
+252,header-time-ots,"forged header, tip 1005 (6 conf), min_difficulty 0",policy,0.0,VALID,1789000000,VALID,1789000000,POLICY-VALID,
+253,header-time-ots,"forged header, tip 1004 (5 conf -> pending), min_difficulty 0",pending,0.0,PENDING,,PENDING,,PASS,
+254,header-time-ots,explorers: 3 honest agree,valid_same,0.0,VALID,1790000000,n/a,,PASS,
+255,header-time-ots,explorers: 2 honest + 1 lying header,unverifiable,0.0,UNVERIFIABLE,,n/a,,PASS,network: explorers disagree about block 1000
+256,header-time-ots,explorers: 1 honest + 2 lying same fake header,unverifiable,0.0,UNVERIFIABLE,,n/a,,PASS,network: explorers disagree about block 1000
+257,header-time-ots,"explorers: 2 reachable lying same fake header, 3rd down",policy,0.0,VALID,1789000000,n/a,,POLICY-VALID,
+258,header-time-ots,explorers: 3 lying same fake header,policy,0.0,VALID,1789000000,n/a,,POLICY-VALID,
+259,header-time-ots,explorers: only 1 reachable,unverifiable,0.0,UNVERIFIABLE,,n/a,,PASS,network: fewer than two explorers returned block 1000
+260,header-time-ots,"explorers: 2 honest agree, one reports huge tip",valid_same,0.0,VALID,1790000000,n/a,,PASS,
+261,header-time-ots,"explorers: 2 lying agree, tips huge+honest, 3rd down",pending,0.0,PENDING,,n/a,,PASS,
+262,header-time-ots,explorers: header hash not checked against block hash,policy,0.0,VALID,1789000000,n/a,,POLICY-VALID,
+263,header-time-ots,explorers: tip inflated by explorer with single fake header,policy,0.0,VALID,1789000000,n/a,,POLICY-VALID,
+264,header-time-ots,explorers: 3 honest but tip 1000 -> pending,pending,0.0,PENDING,,n/a,,PASS,
+265,header-time-ots,explorers: 3 honest tip 1005 -> valid,valid_same,0.0,VALID,1790000000,n/a,,PASS,
+266,header-time-ots,explorers: 2 honest reachable tip 1004 -> pending,pending,0.0,PENDING,,n/a,,PASS,
+267,header-time-ots,explorers: 2 honest reachable tip 1005 -> valid,valid_same,0.0,VALID,1790000000,n/a,,PASS,
+268,header-time-ots,ots proof for a different document digest,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+269,header-time-ots,ots proof with unknown-only attestation (no usable),unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,proof carries no usable attestation
+270,header-time-ots,ots proof empty timestamp bytes,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: truncated timestamp
+271,header-time-ots,ots proof only pending,pending,0.0,PENDING,,PENDING,,PASS,
+272,header-time-ots,ots proof names block 1001 (no header),unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,not found: header 1001
+273,header-time-ots,ots proof Bitcoin(1000) directly on digest (no ops),invalid,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+274,header-time-ots,ots proof Append without Sha256 chain,invalid,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+275,header-time-ots,ots file magic first byte flipped,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+276,header-time-ots,ots file magic middle byte flipped,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+277,header-time-ots,ots file major version 2,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported OpenTimestamps file
+278,header-time-ots,ots file hash type 0x09,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported OpenTimestamps file
+279,header-time-ots,ots file trailing zero byte,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: trailing bytes after timestamp
+280,header-time-ots,ots file last byte removed,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: truncated timestamp
+281,header-time-ots,ots file shorter than header+digest,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported OpenTimestamps file
+282,header-time-ots,ots proof 300 nested ops (depth limit),invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: timestamp too deep
+283,header-time-ots,"ots proof 250 nested ops (allowed depth, pending attestation)",pending,0.0,PENDING,,PENDING,,PASS,
+284,header-time-ots,ots proof Append 5000 bytes,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: field too long
+285,header-time-ots,ots proof Append 4096 bytes (message > 4096),invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: timestamp message too long
+286,header-time-ots,ots proof unknown operation tag 0x04,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: unsupported timestamp operation
+287,header-time-ots,ots proof with 10001 attestations,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: proof limits
+288,header-time-ots,valid proof + extra Bitcoin(1000) duplicate,valid_same,0.0,VALID,1790000000,VALID,1790000000,PASS,
+289,header-time-ots,valid proof + extra Bitcoin(999) missing header,valid_same,0.0,VALID,1790000000,VALID,1790000000,PASS,
+290,header-time-ots,valid proof + extra pending,valid_same,0.0,VALID,1790000000,VALID,1790000000,PASS,
+291,header-time-ots,valid proof + extra unknown attestation,valid_same,0.0,VALID,1790000000,VALID,1790000000,PASS,
+292,header-time-ots,"valid proof + forged easy branch to earlier block 1001, min_difficulty 0",policy,0.0,VALID,1787000000,VALID,1787000000,POLICY-VALID,
+293,header-time-ots,"valid proof + forged easy branch to earlier block 1001, default 1e12",unverifiable,1000000000000.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1001 lacks the required proof of work
+294,header-time-ots,"forged branch proof alone (earlier block 1001), min_difficulty 0",policy,0.0,VALID,1787000000,VALID,1787000000,POLICY-VALID,
+295,header-time-ots,"forged branch proof alone (earlier block 1001), default 1e12",unverifiable,1000000000000.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1001 lacks the required proof of work
+296,header-time-ots,pending URI of 1000 chars,pending,0.0,PENDING,,PENDING,,PASS,
+297,header-time-ots,pending URI of 1001 chars,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: field too long
+298,header-time-ots,pending URI contains invalid UTF-8,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: uri
+299,header-time-ots,empty proof data,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+300,header-time-ots,proof data 300 KB (limit),invalid,0.0,INVALID,,INVALID,,PASS,malformed data: proof limits
+301,rfc3161,valid token with trusted root,valid,0.0,VALID,1798632404,VALID,1798632404,PASS,
+302,rfc3161,no trusted roots supplied,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,RFC 3161 token present; no trusted authority certificate given
+303,rfc3161,untrusted root only,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,RFC 3161 authority is not one you trust
+304,rfc3161,token signed by another authority (untrusted root),unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,RFC 3161 authority is not one you trust
+305,rfc3161,token whose imprint is another digest,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: different digest
+306,rfc3161,garbage rfc3161 proof data,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+307,rfc3161,empty rfc3161 proof data,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+308,rfc3161,token truncated to 1 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+309,rfc3161,token truncated to 2 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+310,rfc3161,token truncated to 5 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+311,rfc3161,token truncated to 10 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+312,rfc3161,token truncated to 20 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+313,rfc3161,token truncated to 40 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+314,rfc3161,token truncated to 80 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+315,rfc3161,token truncated to 120 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+316,rfc3161,token truncated to 1089 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+317,rfc3161,token truncated to 2177 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+318,rfc3161,token with one appended zero byte,invalid,0.0,INVALID,,VALID,1798632404,DIFF,malformed data: trailing DER bytes; verdict differs: rust=INVALID python=VALID; proven_time differs: rust=None python=Some(1798632404)
+319,rfc3161,token with 16 appended zero bytes,invalid,0.0,INVALID,,VALID,1798632404,DIFF,malformed data: trailing DER bytes; verdict differs: rust=INVALID python=VALID; proven_time differs: rust=None python=Some(1798632404)
+320,rfc3161,token with one prepended byte,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: trailing DER bytes
+321,rfc3161,genTime digit byte 137 changed,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: genTime
+322,rfc3161,genTime digit byte 138 changed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signed attributes do not match the content
+323,rfc3161,genTime digit byte 143 changed,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: genTime
+324,rfc3161,genTime digit byte 144 changed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signed attributes do not match the content
+325,rfc3161,valid token + extra corrupt token,valid,0.0,VALID,1798632404,VALID,1798632404,PASS,ignored a broken time proof: malformed data: malformed DER
+326,rfc3161,valid token + extra unknown anchor proof,valid,0.0,VALID,1798632404,VALID,1798632404,PASS,unknown anchor future v1; a newer verifier may read it
+327,rfc3161,token proof keyed by unknown document id,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: proof for an unknown document
+328,rfc3161,token byte 64 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,malformed data: not a TSTInfo
+329,rfc3161,token byte 128 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: different digest
+330,rfc3161,token byte 192 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+331,rfc3161,token byte 256 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+332,rfc3161,token byte 320 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+333,rfc3161,token byte 384 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+334,rfc3161,token byte 448 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+335,rfc3161,token byte 512 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+336,rfc3161,token byte 576 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+337,rfc3161,token byte 640 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+338,rfc3161,token byte 704 flipped,reject_or_same,0.0,INVALID,,UNVERIFIABLE,,DIFF,cryptographic check failed: timestamp: signature; verdict differs: rust=INVALID python=UNVERIFIABLE
+339,rfc3161,token byte 768 flipped,reject_or_same,0.0,INVALID,,UNVERIFIABLE,,DIFF,cryptographic check failed: timestamp: signature; verdict differs: rust=INVALID python=UNVERIFIABLE
+340,rfc3161,token byte 832 flipped,reject_or_same,0.0,INVALID,,UNVERIFIABLE,,DIFF,cryptographic check failed: timestamp: signature; verdict differs: rust=INVALID python=UNVERIFIABLE
+341,rfc3161,token byte 896 flipped,reject_or_same,0.0,INVALID,,UNVERIFIABLE,,DIFF,cryptographic check failed: timestamp: signature; verdict differs: rust=INVALID python=UNVERIFIABLE
+342,rfc3161,token byte 960 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+343,rfc3161,token byte 1024 flipped,reject_or_same,0.0,VALID,1798632404,INVALID,,BENIGN,verdict differs: rust=VALID python=INVALID
+344,rfc3161,token byte 1089 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+345,rfc3161,token byte 1153 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+346,rfc3161,token byte 1217 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+347,rfc3161,token byte 1281 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+348,rfc3161,token byte 1345 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+349,rfc3161,token byte 1409 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+350,rfc3161,token byte 1473 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+351,rfc3161,token byte 1537 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+352,rfc3161,token byte 1601 flipped,reject_or_same,0.0,VALID,1798632404,VALID,1798632404,BENIGN,
+353,rfc3161,token byte 1665 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+354,rfc3161,token byte 1729 flipped,reject_or_same,0.0,UNVERIFIABLE,,INVALID,,DIFF,unsupported timestamp digest algorithm; verdict differs: rust=UNVERIFIABLE python=INVALID
+355,rfc3161,token byte 1793 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+356,rfc3161,token byte 1857 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signing certificate attribute missing
+357,rfc3161,token byte 1921 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,malformed data: malformed DER
+358,rfc3161,token byte 1985 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+359,rfc3161,token byte 2049 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+360,rfc3161,token byte 2113 flipped,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: timestamp: signature
+361,merkle-files-zip-parser,file 0: content middle bit flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+362,merkle-files-zip-parser,file 0: byte appended,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+363,merkle-files-zip-parser,file 0: byte removed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+364,merkle-files-zip-parser,file 0: entry size incremented,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+365,merkle-files-zip-parser,file 0: entry sha256 flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+366,merkle-files-zip-parser,file 0: entry sha3 flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+367,merkle-files-zip-parser,file 0: entry salt flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+368,merkle-files-zip-parser,file 0: entry path changed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: renamed-0: not part of the signed tree
+369,merkle-files-zip-parser,file 0: disclosed index changed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+370,merkle-files-zip-parser,file 0: audit path node flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: not part of the signed tree
+371,merkle-files-zip-parser,file 1: content middle bit flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: content was changed
+372,merkle-files-zip-parser,file 1: byte appended,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: content was changed
+373,merkle-files-zip-parser,file 1: byte removed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: content was changed
+374,merkle-files-zip-parser,file 1: entry size incremented,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: not part of the signed tree
+375,merkle-files-zip-parser,file 1: entry sha256 flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: not part of the signed tree
+376,merkle-files-zip-parser,file 1: entry sha3 flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: not part of the signed tree
+377,merkle-files-zip-parser,file 1: entry salt flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: not part of the signed tree
+378,merkle-files-zip-parser,file 1: entry path changed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: renamed-1: not part of the signed tree
+379,merkle-files-zip-parser,file 1: disclosed index changed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: not part of the signed tree
+380,merkle-files-zip-parser,file 1: audit path node flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: not part of the signed tree
+381,merkle-files-zip-parser,file 2: content middle bit flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: content was changed
+382,merkle-files-zip-parser,file 2: byte appended,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: content was changed
+383,merkle-files-zip-parser,file 2: byte removed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: content was changed
+384,merkle-files-zip-parser,file 2: entry size incremented,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: not part of the signed tree
+385,merkle-files-zip-parser,file 2: entry sha256 flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: not part of the signed tree
+386,merkle-files-zip-parser,file 2: entry sha3 flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: not part of the signed tree
+387,merkle-files-zip-parser,file 2: entry salt flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: not part of the signed tree
+388,merkle-files-zip-parser,file 2: entry path changed,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: renamed-2: not part of the signed tree
+389,merkle-files-zip-parser,file 2: disclosed index changed,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: duplicate file
+390,merkle-files-zip-parser,file 2: audit path node flipped,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: not part of the signed tree
+391,merkle-files-zip-parser,extra uncovered zip entry evil.txt,invalid,0.0,INVALID,,INVALID,,PASS,"malformed data: bundle holds an uncovered extra entry: ""evil.txt"""
+392,merkle-files-zip-parser,extra uncovered zip entry files/99,invalid,0.0,INVALID,,INVALID,,PASS,"malformed data: bundle holds an uncovered extra entry: ""files/99"""
+393,merkle-files-zip-parser,extra uncovered ots entry with non-hex name,invalid,0.0,INVALID,,INVALID,,PASS,"malformed data: bundle holds an uncovered extra entry: ""ots/nothex.bin"""
+394,merkle-files-zip-parser,zip member files/0 removed,invalid,0.0,INVALID,,INVALID,,PASS,zip: specified file not found in archive
+395,merkle-files-zip-parser,disclosed file removed from index,invalid,0.0,INVALID,,INVALID,,PASS,"malformed data: bundle holds an uncovered extra entry: ""files/0"""
+396,merkle-files-zip-parser,duplicate disclosed index,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: duplicate file
+397,merkle-files-zip-parser,duplicate disclosed path,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: duplicate file
+398,merkle-files-zip-parser,file contents swapped between files/0 and files/1,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+399,merkle-files-zip-parser,zip truncated by 5 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: unusual or ambiguous zip structure
+400,merkle-files-zip-parser,bytes appended after zip,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: unusual or ambiguous zip structure
+401,merkle-files-zip-parser,bytes prepended before zip,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: unusual or ambiguous zip structure
+402,merkle-files-zip-parser,non-canonical integer encoding for bundle version,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: non-canonical integer
+403,merkle-files-zip-parser,trailing byte after bundle CBOR,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: trailing bytes
+404,merkle-files-zip-parser,indefinite-length array marker,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: indefinite or reserved length
+405,merkle-files-zip-parser,CBOR map instead of array,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: trailing bytes
+406,merkle-files-zip-parser,bundle CBOR truncated by 10 bytes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: truncated
+407,merkle-files-zip-parser,CBOR nesting depth 17,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: structure too large
+408,merkle-files-zip-parser,bundle with proofs field as empty array (no proofs),unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,
+409,merkle-files-zip-parser,target head changed to unknown hash,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: target record missing
+410,merkle-files-zip-parser,bundle with proofs field as empty array (ok) but other wrong?,reject_or_same,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,
+411,merkle-files-zip-parser,bundle type string last char changed,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: unknown bundle format; update the software
+412,merkle-files-zip-parser,proof anchor string 40 bytes (limit 32),invalid,0.0,INVALID,,INVALID,,PASS,malformed data: proof limits
+413,merkle-files-zip-parser,"path-hardening: Windows reserved/invalid name ""CON"" accepted",policy,0.0,VALID,1790000000,n/a,,POLICY-VALID,
+414,merkle-files-zip-parser,"path-hardening: Windows reserved/invalid name ""a."" accepted",policy,0.0,VALID,1790000000,n/a,,POLICY-VALID,
+415,merkle-files-zip-parser,"path-hardening: Windows reserved/invalid name ""a "" accepted",policy,0.0,VALID,1790000000,n/a,,POLICY-VALID,
+416,merkle-files-zip-parser,"path-hardening: Windows reserved/invalid name ""NUL.txt"" accepted",policy,0.0,VALID,1790000000,n/a,,POLICY-VALID,
+417,merkle-files-zip-parser,extra parser padding case 56,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: truncated array
+418,merkle-files-zip-parser,extra parser padding case 57,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: truncated array
+419,merkle-files-zip-parser,extra parser padding case 58,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: truncated array
+420,merkle-files-zip-parser,extra parser padding case 59,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: truncated array
+421,witness-renewal-revocation-coverage,attacker baseline valid (proof T),valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+422,witness-renewal-revocation-coverage,device_time=1000 with proof T -> proven time is T,valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+423,witness-renewal-revocation-coverage,device_time=1000 with no proof -> unverifiable,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,
+424,witness-renewal-revocation-coverage,proof for an unknown document id,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: proof for an unknown document
+425,witness-renewal-revocation-coverage,unknown anchor only -> unverifiable,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,unknown anchor future v1; a newer verifier may read it
+426,witness-renewal-revocation-coverage,proof for another digest attached to target,invalid,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+427,witness-renewal-revocation-coverage,no proofs at all -> unverifiable,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,
+428,witness-renewal-revocation-coverage,proof on child v2 dates parent v1 (coverage),valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+429,witness-renewal-revocation-coverage,proof on parent v1 does not date child v2,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,
+430,witness-renewal-revocation-coverage,proof on grandchild v3 dates v1 (coverage),valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+431,witness-renewal-revocation-coverage,proof on unrelated record does not date target,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,
+432,witness-renewal-revocation-coverage,records from different projects,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: records from different projects
+433,witness-renewal-revocation-coverage,record signed by unknown cert id,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: record signed by an unknown device
+434,witness-renewal-revocation-coverage,record signed by wrong device key,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+435,witness-renewal-revocation-coverage,certificate from a different master,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: certificates from different identities
+436,witness-renewal-revocation-coverage,no device certificates,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: no device certificate
+437,witness-renewal-revocation-coverage,target record missing from bundle,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: target record missing
+438,witness-renewal-revocation-coverage,broken version chain (parent missing),invalid,0.0,INVALID,,INVALID,,PASS,malformed data: version chain is broken
+439,witness-renewal-revocation-coverage,version with 65 parents (limit 64),invalid,0.0,INVALID,,INVALID,,PASS,malformed data: record limits
+440,witness-renewal-revocation-coverage,version message 4097 bytes (limit 4096),invalid,0.0,INVALID,,INVALID,,PASS,malformed data: record limits
+441,witness-renewal-revocation-coverage,version file_count 0,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: record limits
+442,witness-renewal-revocation-coverage,witness timestamped dates head (coverage),valid,0.0,VALID,1790000000,VALID,1790000000,PASS,a witness signature comes from the owner and adds no independence
+443,witness-renewal-revocation-coverage,witness for unknown version,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: witness for an unknown version
+444,witness-renewal-revocation-coverage,"witness created=1000, timestamp T -> proven T",valid,0.0,VALID,1790000000,VALID,1790000000,PASS,a witness signature comes from the owner and adds no independence
+445,witness-renewal-revocation-coverage,witness certificate mismatch,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: witness certificate mismatch
+446,witness-renewal-revocation-coverage,witness statement signed by wrong device,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+447,witness-renewal-revocation-coverage,witness certificate master signature corrupted,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+448,witness-renewal-revocation-coverage,witness without timestamp -> unverifiable,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,a witness signature comes from the owner and adds no independence
+449,witness-renewal-revocation-coverage,"witness timestamped via easy header at T-5000, min_difficulty 0",valid,0.0,VALID,1789995000,VALID,1789995000,PASS,a witness signature comes from the owner and adds no independence
+450,witness-renewal-revocation-coverage,"witness timestamped via easy header at T-5000, default 1e12",unverifiable,1000000000000.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work; a witness signature comes from the owner and adds no independence
+451,witness-renewal-revocation-coverage,witness statement with created as text,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: expected integer
+452,witness-renewal-revocation-coverage,renewal timestamped dates head (coverage),valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+453,witness-renewal-revocation-coverage,"renewal created=1000, timestamp T -> proven T",valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+454,witness-renewal-revocation-coverage,renewal proof_hashes do not match any proof (accepted),valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+455,witness-renewal-revocation-coverage,renewal for unknown head,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: renewal for an unknown version
+456,witness-renewal-revocation-coverage,renewal with wrong type,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: not a proof/v1/renew document
+457,witness-renewal-revocation-coverage,renewal with created as text,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: expected integer
+458,witness-renewal-revocation-coverage,renewal without timestamp -> unverifiable,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,
+459,witness-renewal-revocation-coverage,renewal plus head proof -> valid,valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+460,witness-renewal-revocation-coverage,revoked later (created T+8000) -> proof older -> valid,valid,0.0,VALID,1790000000,VALID,1790000000,PASS,signing device was revoked later; this proof is older
+461,witness-renewal-revocation-coverage,revoked at T+7200 (clock margin boundary) -> doubt -> unverifiable,unverifiable,0.0,UNVERIFIABLE,1790000000,UNVERIFIABLE,1790000000,PASS,the time proof is too close to the revocation to tell which came first
+462,witness-renewal-revocation-coverage,revoked at T+3600 (within margin) -> unverifiable,unverifiable,0.0,UNVERIFIABLE,1790000000,UNVERIFIABLE,1790000000,PASS,the time proof is too close to the revocation to tell which came first
+463,witness-renewal-revocation-coverage,revoked before proof (created T-3600) -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+464,witness-renewal-revocation-coverage,revoked before proof (created T-8000) -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+465,witness-renewal-revocation-coverage,revocation created T+8000 with proof T-8000 -> cutoff earlier -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+466,witness-renewal-revocation-coverage,revocation created T-8000 with proof T+8000 -> cutoff created -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+467,witness-renewal-revocation-coverage,revocation from another identity,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: revocation from another identity
+468,witness-renewal-revocation-coverage,revocation signed by device instead of master,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+469,witness-renewal-revocation-coverage,revocation for a different cert id,valid,0.0,VALID,1790000000,VALID,1790000000,PASS,
+470,witness-renewal-revocation-coverage,revocation created 0 -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+471,witness-renewal-revocation-coverage,revocation created u64::MAX no proof -> valid,valid,0.0,VALID,1790000000,VALID,1790000000,PASS,signing device was revoked later; this proof is older
+472,witness-renewal-revocation-coverage,revocation created u64::MAX with proof T-8000 -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+473,witness-renewal-revocation-coverage,external revocation file with proof T-8000 -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+474,witness-renewal-revocation-coverage,external revocation file older proof -> valid,valid,0.0,VALID,1790000000,VALID,1790000000,PASS,signing device was revoked later; this proof is older
+475,witness-renewal-revocation-coverage,malformed external revocation file -> invalid,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: trailing bytes
+476,witness-renewal-revocation-coverage,proof on revocation does not date target -> unverifiable,unverifiable,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,signing device is revoked and no earlier time is proven
+477,witness-renewal-revocation-coverage,revocation created T+7201 (just outside margin) -> valid,valid,0.0,VALID,1790000000,VALID,1790000000,PASS,signing device was revoked later; this proof is older
+478,witness-renewal-revocation-coverage,revocation created T+7200 with proof T -> cutoff T -> invalid,invalid,0.0,INVALID,1790000000,INVALID,,PASS,signed by a revoked device and not proven to be older than the revocation
+479,witness-renewal-revocation-coverage,renewal with non-hash entry in proof_hashes,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: expected bytes
+480,witness-renewal-revocation-coverage,witness statement with missing created field,invalid,0.0,INVALID,,INVALID,,PASS,malformed data: wrong field count
+481,random-fuzz,fuzz 0: index bytes [6478] mutated,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+482,random-fuzz,fuzz 1: files/0 byte 180268 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+483,random-fuzz,fuzz 2: headers char 167 changed from 0 to 1,reject_or_same,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+484,random-fuzz,"fuzz 3: ots bytes [126, 36, 70] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+485,random-fuzz,"fuzz 4: index bytes [8415, 6646] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+486,random-fuzz,fuzz 5: files/0 byte 71407 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+487,random-fuzz,fuzz 6: headers char 73 changed from 0 to 3,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+488,random-fuzz,"fuzz 7: ots bytes [96, 19, 6] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+489,random-fuzz,"fuzz 8: index bytes [6269, 10571, 7695] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+490,random-fuzz,fuzz 9: files/1 byte 8 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: content was changed
+491,random-fuzz,fuzz 10: headers char 111 changed from 5 to 8,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+492,random-fuzz,"fuzz 11: ots bytes [70, 145] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: truncated timestamp
+493,random-fuzz,"fuzz 12: index bytes [8238, 8378] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+494,random-fuzz,fuzz 13: files/0 byte 165286 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+495,random-fuzz,fuzz 14: headers char 144 changed from f to 1,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+496,random-fuzz,"fuzz 15: ots bytes [87, 8, 8] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+497,random-fuzz,"fuzz 16: index bytes [8546, 4198] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+498,random-fuzz,fuzz 17: files/2 byte 15 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: content was changed
+499,random-fuzz,fuzz 18: headers char 127 changed from 5 to 7,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+500,random-fuzz,"fuzz 19: ots bytes [64, 110, 88] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: uri
+501,random-fuzz,"fuzz 20: index bytes [6813, 2179] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+502,random-fuzz,fuzz 21: files/0 byte 165631 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+503,random-fuzz,fuzz 22: headers char 60 changed from 0 to 2,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+504,random-fuzz,"fuzz 23: ots bytes [53, 128, 77, 75] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+505,random-fuzz,"fuzz 24: index bytes [2500, 3331, 7346] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+506,random-fuzz,fuzz 25: files/2 byte 4 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: content was changed
+507,random-fuzz,fuzz 26: headers char 24 changed from 0 to 9,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+508,random-fuzz,"fuzz 27: ots bytes [80, 111, 88, 136] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: uri
+509,random-fuzz,"fuzz 28: index bytes [1879, 9739] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+510,random-fuzz,fuzz 29: files/0 byte 114403 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+511,random-fuzz,fuzz 30: headers char 22 changed from 0 to 3,reject_or_same,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+512,random-fuzz,"fuzz 31: ots bytes [36, 64] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+513,random-fuzz,fuzz 32: index bytes [2934] mutated,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+514,random-fuzz,fuzz 33: files/0 byte 108114 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+515,random-fuzz,fuzz 34: headers char 59 changed from 0 to 2,reject_or_same,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+516,random-fuzz,"fuzz 35: ots bytes [94, 62, 16] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+517,random-fuzz,fuzz 36: index bytes [993] mutated,reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+518,random-fuzz,fuzz 37: files/1 byte 9 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: content was changed
+519,random-fuzz,fuzz 38: headers char 83 changed from 0 to 3,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+520,random-fuzz,"fuzz 39: ots bytes [49, 154, 77, 47] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof is for another document
+521,random-fuzz,"fuzz 40: index bytes [1665, 201] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+522,random-fuzz,fuzz 41: files/1 byte 6 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: content was changed
+523,random-fuzz,fuzz 42: headers char 49 changed from 0 to 6,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+524,random-fuzz,"fuzz 43: ots bytes [107, 9, 71, 47] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+525,random-fuzz,"fuzz 44: index bytes [11150, 5549, 1061] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+526,random-fuzz,fuzz 45: files/0 byte 127525 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+527,random-fuzz,fuzz 46: headers char 24 changed from 0 to 7,reject_or_same,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+528,random-fuzz,"fuzz 47: ots bytes [154, 92] mutated",reject_or_same,0.0,PENDING,,PENDING,,PASS,
+529,random-fuzz,"fuzz 48: index bytes [8491, 7321, 7873] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+530,random-fuzz,fuzz 49: files/0 byte 35219 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/data.bin: content was changed
+531,random-fuzz,fuzz 50: headers char 31 changed from 0 to 4,reject_or_same,0.0,UNVERIFIABLE,,UNVERIFIABLE,,PASS,block 1000 lacks the required proof of work
+532,random-fuzz,"fuzz 51: ots bytes [21, 69, 50, 97] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file
+533,random-fuzz,"fuzz 52: index bytes [10742, 8209] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: ML-DSA signature
+534,random-fuzz,fuzz 53: files/2 byte 9 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: Übersicht – résumé.txt: content was changed
+535,random-fuzz,fuzz 54: headers char 149 changed from a to 6,reject_or_same,0.0,INVALID,,INVALID,,PASS,proof does not match Bitcoin block 1000
+536,random-fuzz,"fuzz 55: ots bytes [136, 57, 52] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: uri
+537,random-fuzz,"fuzz 56: index bytes [6974, 1598] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: P-256 signature
+538,random-fuzz,fuzz 57: files/1 byte 1 mutated,invalid,0.0,INVALID,,INVALID,,PASS,cryptographic check failed: app/main.rs: content was changed
+539,random-fuzz,fuzz 58: headers char 16 changed from 0 to 1,reject_or_same,0.0,VALID,1790000000,VALID,1790000000,BENIGN,
+540,random-fuzz,"fuzz 59: ots bytes [33, 19, 72, 60] mutated",reject_or_same,0.0,INVALID,,INVALID,,PASS,OpenTimestamps proof: malformed data: not an OpenTimestamps file

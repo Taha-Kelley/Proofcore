@@ -1,0 +1,46 @@
+[package]
+name = "proofcore"
+version = "0.1.0"
+description = "Local-first proof that files existed, unchanged, by a date"
+authors = ["Taha-Kelley"]
+license = "Apache-2.0"
+repository = "https://github.com/Taha-Kelley/Proofcore"
+readme = "README.md"
+edition = "2024"
+
+[dependencies]
+aead-stream = { version = "0.6", features = ["alloc"] }
+aes-gcm = { version = "0.11", features = ["zeroize"] }
+argon2 = "0.6"
+bip39 = "2"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+getrandom = "0.4"
+hex = "0.4.3"
+hkdf = "0.13"
+hmac = "0.13"
+ml-dsa = { version = "0.1", features = ["zeroize"] }
+p256 = { version = "0.14", features = ["ecdsa"] }
+ripemd = "0.2.0"
+rpassword = "8.0.0"
+rustls-pki-types = "1.16.0"
+rustls-webpki = { version = "0.103", features = ["ring"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha1 = "0.11"
+sha2 = "0.11"
+sha3 = "0.12"
+thiserror = "2.0.26"
+unicode-normalization = "0.1.26"
+ureq = "3"
+zeroize = "1.9.2"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+overflow-checks = true
+lto = true

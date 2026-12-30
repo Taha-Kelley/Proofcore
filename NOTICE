@@ -1,0 +1,20 @@
+ProofCore
+Copyright (c) 2026 Taha-Kelley
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components (installed separately or linked as libraries, not bundled as source):
+- Rust crates listed in proofcore/Cargo.lock and gui/src-tauri/Cargo.lock — each under its own
+  license (Apache-2.0, MIT, BSD or similar); see the crate metadata on crates.io.
+- npm packages listed in gui/package-lock.json — each under its own license (MIT, Apache-2.0,
+  ISC or similar); see the package metadata on npmjs.com.
+- Tauri (https://tauri.app) — Apache-2.0 / MIT.
+- React (https://react.dev) — MIT.
+- Tailwind CSS (https://tailwindcss.com) — MIT.
+- shadcn/ui (https://ui.shadcn.com) — MIT.
+- Lucide icons (https://lucide.dev) — ISC.
+- Inter font (https://rsms.me/inter/) via @fontsource-variable/inter — SIL Open Font License 1.1.
+- Bitcoin, OpenTimestamps (https://opentimestamps.org) and RFC 3161 timestamp authorities are
+  external services contacted over HTTPS; no third-party service code is bundled.
+
+This project contains no third-party model weights, datasets or media assets.
