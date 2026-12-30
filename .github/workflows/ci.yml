@@ -115,3 +115,20 @@ jobs:
       - name: Run GUI Rust tests
         working-directory: gui/src-tauri
         run: cargo test
+
+  openssl-probe:
+    name: OpenSSL probe (temporary)
+    runs-on: windows-latest
+    steps:
+      - name: Probe OpenSSL
+        shell: pwsh
+        run: |
+          where.exe openssl
+          Get-Command openssl | Format-List Name,Source,Version
+          openssl version -a
+          openssl ts -help 2>&1 | Select-Object -First 8
+          $d = Join-Path $env:RUNNER_TEMP "tsaprobe"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Set-Location $d
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.pem -days 30 -subj "/CN=Test Root" 2>&1 | Select-Object -Last 3
+          "exit=$LASTEXITCODE"
