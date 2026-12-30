@@ -229,7 +229,7 @@ CI (`.github/workflows/ci.yml`) runs the core suite on `ubuntu-latest`, frontend
 
 Verified on the development machine (Windows 11 build 10.0.28000 x64, Intel Core i9-13900H, 15.6 GB RAM, Rust 1.100.1, Node 24.13.1, Python 3.12.10):
 
-- Core: 33 active tests, 32 pass on Windows; one lock-scan test fails on Windows due to mandatory byte-range locking (OS error 33) and is run on Linux in CI.
+- Core: 33 active tests, 32 pass on Windows; one lock-scan test fails on Windows due to mandatory byte-range locking (OS error 33); all 33 active tests passed in the Ubuntu CI job for commit `8d7a8d0`.
 - GUI Rust: 8/8 pass (settings, QR, mock IPC flows, local OpenSSL RFC 3161, backup/restore/idle lock/revocation).
 - Frontend: `tsc -b`, ESLint and production build pass.
 - Browser UI: 114 local Playwright checks against the production build with mocked IPC (0 issues, 0 console errors).

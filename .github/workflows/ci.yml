@@ -95,12 +95,19 @@ jobs:
           cache: npm
           cache-dependency-path: gui/package-lock.json
 
-      - name: Install OpenSSL CLI
+      - name: Put OpenSSL CLI first on PATH
         shell: pwsh
         run: |
-          if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
+          # Git for Windows ships an openssl.exe early on PATH; the tests need the
+          # full OpenSSL build (with the ts command) from the runner image.
+          $cmd = Get-Command openssl -ErrorAction SilentlyContinue
+          if (-not $cmd) {
             choco install openssl --no-progress -y
+            $cmd = Get-Command openssl
           }
+          $dir = Split-Path $cmd.Source
+          Write-Output "OpenSSL: $($cmd.Source)"
+          $dir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Verify OpenSSL CLI
         shell: pwsh
@@ -116,19 +123,3 @@ jobs:
         working-directory: gui/src-tauri
         run: cargo test
 
-  openssl-probe:
-    name: OpenSSL probe (temporary)
-    runs-on: windows-latest
-    steps:
-      - name: Probe OpenSSL
-        shell: pwsh
-        run: |
-          where.exe openssl
-          Get-Command openssl | Format-List Name,Source,Version
-          openssl version -a
-          openssl ts -help 2>&1 | Select-Object -First 8
-          $d = Join-Path $env:RUNNER_TEMP "tsaprobe"
-          New-Item -ItemType Directory -Force $d | Out-Null
-          Set-Location $d
-          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.pem -days 30 -subj "/CN=Test Root" 2>&1 | Select-Object -Last 3
-          "exit=$LASTEXITCODE"

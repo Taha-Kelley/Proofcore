@@ -24,7 +24,7 @@ First public source release.
 
 ### Known issues and limitations
 
-- Core test `tests/e2e.rs::storage_rejects_bad_input_and_wrong_secrets` fails on Windows because it reads the vault file while Windows holds a mandatory byte-range lock on it (OS error 33); it is expected to pass on Linux CI. The product behaviour is correct.
+- Core test `tests/e2e.rs::storage_rejects_bad_input_and_wrong_secrets` fails on Windows because it reads the vault file while Windows holds a mandatory byte-range lock on it (OS error 33); all 33 active tests passed in the Ubuntu CI job for commit `8d7a8d0`. The product behaviour is correct.
 - Confirmed audit findings F1 (High), F2 (High) and F3 (Medium/Low) remain unfixed in the untouched core; see `docs/SECURITY_AUDIT.md`.
 - Android is tested as a debug APK on one device (Samsung SM-A366B, Android 17/API 37, arm64-v8a) only; no release signing, Play Store packaging or other ABIs.
 - The desktop release was smoke-launched as a standalone executable; MSI and NSIS installers were built but not installed. Visual checks used the production frontend with mocked IPC. macOS and Linux desktop builds were not tested.
