@@ -6,6 +6,7 @@ use crate::bundle::{self, Bundle, Disclosed};
 use crate::cbor::{self, bytes, text, Value};
 use crate::crypto::{hkdf32, random, DeviceSigner, Hash, PublicKeys, SoftwareKeys};
 use crate::error::{bad, Error, Result};
+use crate::files::{parent_of, sync_dir};
 use crate::model::{self, DeviceCert, FileEntry, Renewal, Revocation, Signed, Version, Witness};
 use crate::network::{next_state, NetworkState, POLICY};
 use crate::seal::{self, OpenReader, SealWriter};
@@ -15,7 +16,7 @@ use bip39::Mnemonic;
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Serialize;
 use sha2::Sha256;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
@@ -26,6 +27,15 @@ const ARGON_MEMORY_KIB: u32 = 64 * 1024;
 const ARGON_PASSES: u32 = 3;
 pub const MIN_PASSPHRASE: usize = 10;
 const MAX_FILES: usize = 100_000;
+/// One version must stay small enough to be exported and verified (`bundle::MAX_INDEX`).
+const MAX_VERSION_INDEX: u64 = 100 * 1024 * 1024;
+/// Upper estimate of one file's entry in a bundle index, without its path.
+const INDEX_PER_FILE: u64 = 800;
+/// A bundle holds at most this many versions of a project.
+const MAX_VERSIONS: usize = 10_000;
+/// Present while a vault is being created or restored.
+const UNFINISHED: &str = "unfinished";
+const FOLDERS: [&str; 6] = ["blobs", "certs", "docs", "manifests", "proofs", "records"];
 
 pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
@@ -34,15 +44,18 @@ pub fn now() -> u64 {
 /// One file to register. `path` is the relative name recorded in the proof.
 pub struct Input {
     pub path: String,
+    source: Option<PathBuf>,
     open: Box<dyn FnOnce() -> std::io::Result<Box<dyn Read>>>,
 }
 
 impl Input {
     pub fn file(path: impl Into<String>, source: PathBuf) -> Self {
-        Self { path: path.into(), open: Box::new(move || Ok(Box::new(File::open(source)?) as Box<dyn Read>)) }
+        let from = source.clone();
+        let open = Box::new(move || Ok(Box::new(File::open(from)?) as Box<dyn Read>));
+        Self { path: path.into(), source: Some(source), open }
     }
     pub fn reader(path: impl Into<String>, r: impl Read + 'static) -> Self {
-        Self { path: path.into(), open: Box::new(move || Ok(Box::new(r) as Box<dyn Read>)) }
+        Self { path: path.into(), source: None, open: Box::new(move || Ok(Box::new(r) as Box<dyn Read>)) }
     }
 }
 
@@ -78,6 +91,7 @@ pub struct AnchorResult {
     pub error: Option<String>,
 }
 
+#[derive(Clone)]
 struct Meta {
     master: PublicKeys,
     backup_key: Zeroizing<Hash>,
@@ -152,80 +166,177 @@ pub fn generate_recovery_words() -> Result<Zeroizing<String>> {
     Ok(Zeroizing::new(m.to_string()))
 }
 
-fn sync_dir(dir: &Path) {
-    #[cfg(unix)]
-    if let Ok(d) = File::open(dir) {
-        let _ = d.sync_all();
-    }
-}
-
 pub struct Vault {
     dir: PathBuf,
     key: Zeroizing<Hash>,
     meta: Meta,
     signer: Box<dyn DeviceSigner>,
-    _lock: File,
+    _lock: Lock,
 }
 
-fn lock(dir: &Path) -> Result<File> {
+/// Held while a vault is open.
+struct Lock(File);
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        // Closing is not enough: a process being started holds a copy of the handle for a
+        // moment, and the lock would stay with it.
+        let _ = self.0.unlock();
+    }
+}
+
+fn lock(dir: &Path) -> Result<Lock> {
     let f = File::options().create(true).truncate(false).write(true).open(dir.join("lock"))?;
     f.try_lock().map_err(|_| Error::Input("the vault is open in another process".into()))?;
-    Ok(f)
+    Ok(Lock(f))
 }
 
-impl Vault {
-    /// New identity. The returned words are shown once and never stored.
-    pub fn create(dir: &Path, passphrase: &str) -> Result<(Self, Zeroizing<String>)> {
-        let words = generate_recovery_words()?;
-        let v = Self::create_with_words(dir, passphrase, &words)?;
-        Ok((v, words))
-    }
+/// Names this program puts in a vault folder.
+fn is_vault_entry(name: &str) -> bool {
+    matches!(name, "vault.cbor" | "meta" | "device" | "headers" | UNFINISHED)
+        || FOLDERS.contains(&name)
+        || name.starts_with(".tmp-")
+}
 
-    pub(crate) fn create_with_words(dir: &Path, passphrase: &str, words: &str) -> Result<Self> {
+/// A new vault may go where there is nothing, or only what an interrupted creation left.
+fn check_free(dir: &Path) -> Result<()> {
+    let entries = match fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    if dir.join("vault.cbor").exists() {
+        return Err(Error::Input("a vault already exists there".into()));
+    }
+    let unfinished = dir.join(UNFINISHED).exists();
+    for entry in entries {
+        let name = entry?.file_name();
+        if !name.to_str().is_some_and(|n| n == "lock" || (unfinished && is_vault_entry(n))) {
+            return Err(Error::Input("choose a new or empty folder for the vault".into()));
+        }
+    }
+    Ok(())
+}
+
+/// Remove what an unfinished vault holds. Anything this program did not write stays.
+/// The marker goes last, so an interrupted clean-up can be repeated.
+fn clear_unfinished(dir: &Path) {
+    let _ = fs::remove_file(dir.join("vault.cbor"));
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if FOLDERS.contains(&name) {
+            let _ = fs::remove_dir_all(entry.path());
+        } else if name != UNFINISHED && is_vault_entry(name) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// A vault being filled. Until `publish` it cannot be opened.
+pub(crate) struct Draft {
+    pub(crate) vault: Vault,
+    header: Vec<u8>,
+    made_dir: bool,
+}
+
+impl Draft {
+    pub(crate) fn new(dir: &Path, passphrase: &str, words: &str) -> Result<Self> {
         if passphrase.chars().count() < MIN_PASSPHRASE {
             return Err(Error::Input(format!("passphrase needs at least {MIN_PASSPHRASE} characters")));
         }
         let (master, backup_key) = identity(words)?;
-        fs::create_dir_all(dir)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
-        }
-        let guard = lock(dir)?;
-        if dir.join("vault.cbor").exists() {
-            return Err(Error::Input("a vault already exists there".into()));
-        }
         let key = Zeroizing::new(random::<32>()?);
         let salt = random::<16>()?;
         let kek = derive_kek(passphrase, &salt, ARGON_MEMORY_KIB, ARGON_PASSES)?;
-
-        let device = SoftwareKeys::generate()?;
-        let cert = DeviceCert { master: master.public(), device: device.public(), created: now() }.sign(&master)?;
-        let (p, m) = device.secrets();
-        let device_secret = Zeroizing::new(cbor::encode(&Value::A(vec![bytes(p), bytes(m)])));
-
-        let v = Self {
-            dir: dir.to_owned(),
-            key,
-            meta: Meta { master: master.public(), backup_key, cert, state: NetworkState::Normal, projects: vec![] },
-            signer: Box::new(device),
-            _lock: guard,
-        };
-        v.put("device", &device_secret)?;
-        v.save_cert(&v.meta.cert)?;
-        v.save_meta()?;
-        // Written last: its presence marks a complete vault.
         let header = cbor::encode(&Value::A(vec![
             text("proof/v1/vault"),
             Value::U(1),
             Value::U(ARGON_MEMORY_KIB as u64),
             Value::U(ARGON_PASSES as u64),
             bytes(&salt),
-            bytes(&seal::seal_bytes(&kek, "datakey", v.key.as_ref())?),
+            bytes(&seal::seal_bytes(&kek, "datakey", key.as_ref())?),
         ]));
-        v.write_atomic("vault.cbor", |f| Ok(f.write_all(&header)?))?;
-        Ok(v)
+
+        let device = SoftwareKeys::generate()?;
+        let cert = DeviceCert { master: master.public(), device: device.public(), created: now() }.sign(&master)?;
+        let (p, m) = device.secrets();
+        let device_secret = Zeroizing::new(cbor::encode(&Value::A(vec![bytes(p), bytes(m)])));
+
+        check_free(dir)?;
+        let made_dir = !dir.exists();
+        fs::create_dir_all(dir)?;
+        let guard = lock(dir)?;
+        check_free(dir)?; // again, now that nobody else can change it
+        let vault = Vault {
+            dir: dir.to_owned(),
+            key,
+            meta: Meta { master: master.public(), backup_key, cert, state: NetworkState::Normal, projects: vec![] },
+            signer: Box::new(device),
+            _lock: guard,
+        };
+        let draft = Self { vault, header, made_dir };
+        match draft.fill(&device_secret) {
+            Ok(()) => Ok(draft),
+            Err(e) => {
+                draft.discard();
+                Err(e)
+            }
+        }
+    }
+
+    fn fill(&self, device_secret: &[u8]) -> Result<()> {
+        let v = &self.vault;
+        File::create(v.dir.join(UNFINISHED))?.sync_all()?;
+        sync_dir(&v.dir)?;
+        clear_unfinished(&v.dir);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&v.dir, fs::Permissions::from_mode(0o700))?;
+        }
+        for folder in FOLDERS {
+            fs::create_dir(v.dir.join(folder))?;
+        }
+        v.put("device", device_secret)?;
+        v.save_cert(&v.meta.cert)?;
+        v.put("meta", &v.meta.encode())?;
+        // The folder's own name; not every parent can be opened, so this is best effort.
+        let _ = sync_dir(parent_of(&v.dir));
+        Ok(())
+    }
+
+    /// Mark the vault complete. This is the last write of a creation or a restore.
+    pub(crate) fn publish(self) -> Result<Vault> {
+        if let Err(e) = self.vault.write_atomic("vault.cbor", |f| Ok(f.write_all(&self.header)?)) {
+            self.discard();
+            return Err(e);
+        }
+        let _ = fs::remove_file(self.vault.dir.join(UNFINISHED));
+        Ok(self.vault)
+    }
+
+    /// Give up: remove what was written here, and the folder if we made it.
+    pub(crate) fn discard(self) {
+        let dir = self.vault.dir.clone();
+        clear_unfinished(&dir);
+        let _ = fs::remove_file(dir.join(UNFINISHED));
+        if self.made_dir {
+            let _ = fs::remove_file(dir.join("lock"));
+            drop(self);
+            let _ = fs::remove_dir(dir); // fails, harmlessly, if someone else's files are in it
+        }
+    }
+}
+
+impl Vault {
+    /// New identity. The returned words are shown once and never stored.
+    /// `dir` must be new or empty.
+    pub fn create(dir: &Path, passphrase: &str) -> Result<(Self, Zeroizing<String>)> {
+        let words = generate_recovery_words()?;
+        let v = Draft::new(dir, passphrase, &words)?.publish()?;
+        Ok((v, words))
     }
 
     pub fn open(dir: &Path, passphrase: &str) -> Result<Self> {
@@ -255,6 +366,19 @@ impl Vault {
         if cert.device != v.signer.public() || cert.master != v.meta.master {
             return Err(Error::Crypto("device key and certificate disagree".into()));
         }
+        // We hold the lock, so temporary files are leftovers of an interrupted run.
+        let _ = fs::remove_file(v.dir.join(UNFINISHED));
+        for folder in std::iter::once("").chain(FOLDERS) {
+            for entry in fs::read_dir(v.dir.join(folder)).into_iter().flatten().flatten() {
+                if entry.file_name().to_str().is_some_and(|n| n.starts_with(".tmp-") || n.starts_with(".in-")) {
+                    let _ = fs::remove_file(entry.path());
+                }
+            }
+        }
+        // The current certificate is also held in `meta`: repair its copy if needed.
+        if v.cert(&DeviceCert::open(&v.meta.cert)?.0).is_err() {
+            let _ = v.save_cert(&v.meta.cert);
+        }
         Ok(v)
     }
 
@@ -265,9 +389,10 @@ impl Vault {
         let public = signer.public();
         let mut known = None;
         for id in self.ids("certs")? {
-            let c = Signed::decode(&self.must(&format!("certs/{}", hex::encode(id)))?)?;
-            if DeviceCert::open(&c)?.1.device == public {
-                known = Some(c);
+            if let Ok((signed, cert)) = self.cert(&id)
+                && cert.device == public
+            {
+                known = Some(signed);
             }
         }
         let cert = match known {
@@ -296,10 +421,10 @@ impl Vault {
         let current = DeviceCert::open(&self.meta.cert)?.0;
         let mut out = Vec::new();
         for id in self.ids("certs")? {
-            let c = Signed::decode(&self.must(&format!("certs/{}", hex::encode(id)))?)?;
+            let Ok((_, cert)) = self.cert(&id) else { continue };
             out.push(DeviceInfo {
                 id: hex::encode(id),
-                created: DeviceCert::open(&c)?.1.created,
+                created: cert.created,
                 current: id == current,
                 revoked: revoked.contains(&id),
             });
@@ -320,9 +445,9 @@ impl Vault {
 
     /// Feed the newest block time seen by each independent source.
     pub fn update_network(&mut self, block_times: &[u64], at: u64) -> Result<NetworkState> {
-        self.meta.state = next_state(self.meta.state, block_times, at, &POLICY);
-        self.save_meta()?;
-        Ok(self.meta.state)
+        let state = next_state(self.meta.state, block_times, at, &POLICY);
+        self.commit_meta(|m| m.state = state)?;
+        Ok(state)
     }
 
     // ---- storage ----
@@ -330,19 +455,22 @@ impl Vault {
     fn write_atomic(&self, name: &str, fill: impl FnOnce(&mut File) -> Result<()>) -> Result<()> {
         let target = self.dir.join(name);
         let parent = target.parent().ok_or_else(|| bad("object name"))?;
-        fs::create_dir_all(parent)?;
+        if !parent.is_dir() {
+            fs::create_dir_all(parent)?;
+            sync_dir(&self.dir)?;
+        }
         let tmp = parent.join(format!(".tmp-{}", hex::encode(random::<12>()?)));
         let result = (|| {
             let mut f = File::options().write(true).create_new(true).open(&tmp)?;
             fill(&mut f)?;
             f.sync_all()?;
             fs::rename(&tmp, &target)?;
+            sync_dir(parent)?;
             Ok(())
         })();
         if result.is_err() {
             let _ = fs::remove_file(&tmp);
         }
-        sync_dir(parent);
         result
     }
 
@@ -353,7 +481,9 @@ impl Vault {
 
     pub(crate) fn get(&self, name: &str) -> Result<Option<Zeroizing<Vec<u8>>>> {
         match fs::read(self.dir.join(name)) {
-            Ok(d) => Ok(Some(seal::open_bytes(&self.key, name, &d)?)),
+            Ok(d) => seal::open_bytes(&self.key, name, &d)
+                .map(Some)
+                .map_err(|_| Error::Crypto(format!("{name} in the vault is damaged"))),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
@@ -418,13 +548,18 @@ impl Vault {
         result
     }
 
-    fn blob_is_intact(&self, sha256: &Hash) -> bool {
+    pub(crate) fn blob_is_intact(&self, sha256: &Hash) -> bool {
         let Ok(mut r) = self.open_blob(sha256) else { return false };
         matches!(digest_stream(&mut r, None), Ok((_, h, _)) if h == *sha256)
     }
 
-    fn save_meta(&self) -> Result<()> {
-        self.put("meta", &self.meta.encode())
+    /// Change `meta` on disk first, so memory never holds what was not saved.
+    fn commit_meta(&mut self, change: impl FnOnce(&mut Meta)) -> Result<()> {
+        let mut next = self.meta.clone();
+        change(&mut next);
+        self.put("meta", &next.encode())?;
+        self.meta = next;
+        Ok(())
     }
     fn save_cert(&self, cert: &Signed) -> Result<()> {
         let (id, _) = DeviceCert::open(cert)?;
@@ -441,21 +576,45 @@ impl Vault {
         &self.meta.backup_key
     }
     pub(crate) fn set_projects(&mut self, p: Vec<([u8; 16], String)>) -> Result<()> {
-        self.meta.projects = p;
-        self.save_meta()
+        self.commit_meta(|m| m.projects = p)
     }
 
-    pub(crate) fn records(&self) -> Result<HashMap<Hash, (Signed, Version)>> {
-        let mut out = HashMap::new();
-        for id in self.ids("records")? {
-            let s = Signed::decode(&self.must(&format!("records/{}", hex::encode(id)))?)?;
-            if s.id() != id {
-                return Err(Error::Crypto("stored record does not match its id".into()));
-            }
-            let v = Version::parse(&s)?;
-            out.insert(id, (s, v));
+    // Every object is checked against its own name, so a damaged one is recognised.
+
+    fn record(&self, id: &Hash) -> Result<(Signed, Version)> {
+        let name = format!("records/{}", hex::encode(id));
+        let s = Signed::decode(&self.must(&name)?)?;
+        if s.id() != *id {
+            return Err(Error::Crypto(format!("{name} does not hold that version")));
         }
-        Ok(out)
+        let v = Version::parse(&s)?;
+        Ok((s, v))
+    }
+
+    fn cert(&self, id: &Hash) -> Result<(Signed, DeviceCert)> {
+        let name = format!("certs/{}", hex::encode(id));
+        let s = Signed::decode(&self.must(&name)?)?;
+        let (found, c) = DeviceCert::open(&s)?;
+        if found != *id || c.master != self.meta.master {
+            return Err(Error::Crypto(format!("{name} does not hold that certificate")));
+        }
+        Ok((s, c))
+    }
+
+    fn doc(&self, id: &Hash) -> Result<(String, Vec<u8>)> {
+        let name = format!("docs/{}", hex::encode(id));
+        let v = cbor::decode(&self.must(&name)?)?;
+        let f = v.fields(2)?;
+        let data = f[1].b()?.to_vec();
+        if crate::crypto::sha256(&[&data]) != *id {
+            return Err(Error::Crypto(format!("{name} does not hold that document")));
+        }
+        Ok((f[0].t()?.to_owned(), data))
+    }
+
+    /// The versions that can still be read; `check` names the others.
+    pub(crate) fn records(&self) -> Result<HashMap<Hash, (Signed, Version)>> {
+        Ok(self.ids("records")?.into_iter().filter_map(|id| Some((id, self.record(&id).ok()?))).collect())
     }
 
     pub(crate) fn manifest(&self, head: &Hash) -> Result<Vec<FileEntry>> {
@@ -463,17 +622,26 @@ impl Vault {
         cbor::decode(&b)?.a()?.iter().map(FileEntry::from_value).collect()
     }
 
+    /// A stored object as it goes into a backup; an error if it is damaged.
+    pub(crate) fn object(&self, kind: &str, id: &Hash) -> Result<Zeroizing<Vec<u8>>> {
+        match kind {
+            "records" => drop(self.record(id)?),
+            "certs" => drop(self.cert(id)?),
+            "docs" => drop(self.doc(id)?),
+            "manifests" => drop(self.manifest(id)?),
+            "proofs" => drop(self.proofs(id)?),
+            _ => return Err(bad("object kind")),
+        }
+        self.must(&format!("{kind}/{}", hex::encode(id)))
+    }
+
     /// Stored side documents as (id, kind, bytes); kind is "revoke", "witness" or "renew".
     fn docs(&self) -> Result<Vec<(Hash, String, Vec<u8>)>> {
-        self.ids("docs")?
+        Ok(self
+            .ids("docs")?
             .into_iter()
-            .map(|id| {
-                let b = self.must(&format!("docs/{}", hex::encode(id)))?;
-                let v = cbor::decode(&b)?;
-                let f = v.fields(2)?;
-                Ok((id, f[0].t()?.to_owned(), f[1].b()?.to_vec()))
-            })
-            .collect()
+            .filter_map(|id| self.doc(&id).ok().map(|(kind, data)| (id, kind, data)))
+            .collect())
     }
     fn save_doc(&self, kind: &str, data: &[u8]) -> Result<Hash> {
         let id = crate::crypto::sha256(&[data]);
@@ -488,8 +656,61 @@ impl Vault {
             None => Ok(vec![]),
         }
     }
+    /// Proofs to add to. An unreadable file is renamed, not written over.
+    fn proofs_to_extend(&self, id: &Hash) -> Result<Vec<Proof>> {
+        self.proofs(id).or_else(|_| {
+            let path = self.dir.join(format!("proofs/{}", hex::encode(id)));
+            fs::rename(&path, path.with_extension("damaged"))?;
+            Ok(vec![])
+        })
+    }
     fn save_proofs(&self, id: &Hash, p: &[Proof]) -> Result<()> {
         self.put(&format!("proofs/{}", hex::encode(id)), &encode_proofs(p))
+    }
+
+    /// Describe everything in the vault that is damaged or missing. With `files`, every stored
+    /// file is also decrypted and compared, which takes long for a large vault.
+    pub fn check(&self, files: bool) -> Result<Vec<String>> {
+        let mut found = Vec::new();
+        if !self.meta.projects.is_empty() && !self.dir.join("records").is_dir() {
+            found.push("the records folder is missing: versions were lost".to_owned());
+        }
+        for kind in ["records", "certs", "docs", "proofs"] {
+            for id in self.ids(kind)? {
+                if let Err(e) = self.object(kind, &id) {
+                    found.push(format!("{kind}/{} cannot be used: {e}", hex::encode(id)));
+                }
+            }
+        }
+        if self.headers_text().is_err() {
+            found.push("the archived block headers are damaged; run `upgrade` to fetch them again".to_owned());
+        }
+        let records = self.records()?;
+        let mut ids: Vec<&Hash> = records.keys().collect();
+        ids.sort_unstable();
+        let mut checked = HashSet::new();
+        for id in ids {
+            let version = &records[id].1;
+            let short = &hex::encode(id)[..16];
+            for p in version.parents.iter().filter(|p| !records.contains_key(*p)) {
+                found.push(format!("version {short} has lost the earlier version {}", &hex::encode(p)[..16]));
+            }
+            if self.cert(&version.cert_id).is_err() {
+                found.push(format!("version {short} has lost the certificate of the device that signed it"));
+            }
+            match self.manifest(id) {
+                Ok(entries) if files => {
+                    for e in entries {
+                        if checked.insert(e.sha256) && !self.blob_is_intact(&e.sha256) {
+                            found.push(format!("the stored copy of {:?} (version {short}) is damaged or missing", e.path));
+                        }
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => found.push(format!("the file list of version {short} cannot be used: {e}")),
+            }
+        }
+        Ok(found)
     }
 
     // ---- operations ----
@@ -507,12 +728,21 @@ impl Vault {
         }
         let mut seen = HashSet::new();
         let mut checked = Vec::new();
+        let vault_dir = fs::canonicalize(&self.dir)?;
+        let mut index = 0;
         for i in inputs {
             let path = model::normalize_path(&i.path)?;
             if !seen.insert(path.to_lowercase()) {
                 return Err(Error::Input(format!("two files are named {path:?} (letter case is ignored)")));
             }
+            if i.source.is_some_and(|s| fs::canonicalize(s).is_ok_and(|s| s.starts_with(&vault_dir))) {
+                return Err(Error::Input(format!("{path:?} is part of the vault, which holds your keys")));
+            }
+            index += path.len() as u64 + INDEX_PER_FILE;
             checked.push((path, i.open));
+        }
+        if index > MAX_VERSION_INDEX {
+            return Err(Error::Input("too many files, or too long names, for one version; use several projects".into()));
         }
         // A name cannot be both a file and a folder.
         for (path, _) in &checked {
@@ -521,20 +751,24 @@ impl Vault {
                 return Err(Error::Input(format!("{path:?} is inside another file's name")));
             }
         }
-        let mut entries = Vec::new();
-        for (path, open) in checked {
-            let (size, sha256, sha3) = self.store_blob(&mut open()?)?;
-            entries.push(FileEntry { path, size, salt: random::<32>()?, sha256, sha3 });
-        }
-        entries.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
-        let leaves: Vec<Hash> = entries.iter().map(FileEntry::leaf).collect();
-
         let existing = self.meta.projects.iter().find(|p| p.1 == project).map(|p| p.0);
         let project_id = match existing {
             Some(id) => id,
             None => random::<16>()?,
         };
         let records = self.records()?;
+        if records.values().filter(|r| r.1.project == project_id).count() >= MAX_VERSIONS {
+            return Err(Error::Input(format!("a project holds at most {MAX_VERSIONS} versions; start a new one")));
+        }
+        let mut entries = Vec::new();
+        for (path, open) in checked {
+            let named = |e: std::io::Error| Error::Input(format!("cannot read {path:?}: {e}"));
+            let (size, sha256, sha3) = self.store_blob(&mut open().map_err(named)?)?;
+            entries.push(FileEntry { path, size, salt: random::<32>()?, sha256, sha3 });
+        }
+        entries.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
+        let leaves: Vec<Hash> = entries.iter().map(FileEntry::leaf).collect();
+
         let used: HashSet<Hash> = records.values().flat_map(|(_, v)| v.parents.iter().copied()).collect();
         let mut parents: Vec<Hash> = records
             .iter()
@@ -559,18 +793,17 @@ impl Vault {
         let manifest = cbor::encode(&Value::A(entries.iter().map(FileEntry::to_value).collect()));
         self.put(&format!("manifests/{head}"), &manifest)?;
         if existing.is_none() {
-            self.meta.projects.push((project_id, project.to_owned()));
-            self.save_meta()?;
+            self.commit_meta(|m| m.projects.push((project_id, project.to_owned())))?;
         }
         // The record is the commit point.
         self.put(&format!("records/{head}"), &signed.encode())?;
         Ok(head)
     }
 
-    fn evidence(&self, records: &HashMap<Hash, (Signed, Version)>) -> Result<HashMap<Hash, u8>> {
-        let mut level: HashMap<Hash, u8> = HashMap::new();
+    fn evidence(&self, records: &HashMap<Hash, (Signed, Version)>) -> HashMap<Hash, u8> {
+        let mut own: Vec<(u8, Hash)> = Vec::new();
         for id in records.keys() {
-            for p in self.proofs(id)? {
+            for p in self.proofs(id).unwrap_or_default() {
                 let l = match p.anchor.as_str() {
                     "ots" => {
                         let mut a = Vec::new();
@@ -582,31 +815,28 @@ impl Vault {
                     "rfc3161" => 2,
                     _ => 1,
                 };
-                let e = level.entry(*id).or_default();
-                *e = (*e).max(l);
+                own.push((l, *id));
             }
         }
-        loop {
-            let mut changed = false;
-            for (id, (_, v)) in records {
-                let l = level.get(id).copied().unwrap_or(0);
-                for p in &v.parents {
-                    if level.get(p).copied().unwrap_or(0) < l {
-                        level.insert(*p, l);
-                        changed = true;
-                    }
+        // A proof covers the earlier versions too. Best first, so each version is set once.
+        own.sort_unstable_by(|a, b| b.cmp(a));
+        let mut level = HashMap::new();
+        for (l, id) in own {
+            let mut todo = vec![id];
+            while let Some(id) = todo.pop() {
+                if level.get(&id).copied().unwrap_or(0) < l {
+                    level.insert(id, l);
+                    todo.extend(records.get(&id).into_iter().flat_map(|r| &r.1.parents));
                 }
             }
-            if !changed {
-                return Ok(level);
-            }
         }
+        level
     }
 
     /// The project tree, oldest version first.
     pub fn projects(&self) -> Result<Vec<ProjectInfo>> {
         let records = self.records()?;
-        let level = self.evidence(&records)?;
+        let level = self.evidence(&records);
         Ok(self
             .meta
             .projects
@@ -646,7 +876,7 @@ impl Vault {
     pub fn anchor(&self, http: &dyn Http, calendars: &[String], again: bool) -> Result<Vec<AnchorResult>> {
         let mut out = Vec::new();
         for id in self.anchorable()? {
-            let mut proofs = self.proofs(&id)?;
+            let mut proofs = self.proofs_to_extend(&id)?;
             let have = proofs.iter().filter(|p| p.anchor == "ots").count();
             if (have > 0 && !again) || have >= 16 {
                 continue;
@@ -667,9 +897,10 @@ impl Vault {
     /// Fetch Bitcoin paths for pending proofs and archive the block headers they rely on.
     pub fn upgrade(&self, http: &dyn Http, headers: Option<&dyn HeaderSource>, extra_calendars: &[String]) -> Result<usize> {
         let mut upgraded = 0;
-        let mut archive = self.headers_text()?;
+        // A damaged archive is rebuilt from the proofs below.
+        let mut archive = self.headers_text().unwrap_or_default();
         for id in self.anchorable()? {
-            let mut proofs = self.proofs(&id)?;
+            let mut proofs = self.proofs(&id).unwrap_or_default();
             let mut changed = false;
             for p in proofs.iter_mut().filter(|p| p.anchor == "ots") {
                 let attestations = |file: &[u8]| {
@@ -732,7 +963,7 @@ impl Vault {
         }
         // Refuse a damaged signature now; which authority to trust is the verifier's choice.
         tsa::verify(&reply, &id, &[])?;
-        let mut proofs = self.proofs(&id)?;
+        let mut proofs = self.proofs_to_extend(&id)?;
         proofs.push(Proof::new("rfc3161", reply));
         self.save_proofs(&id, &proofs)
     }
@@ -751,7 +982,7 @@ impl Vault {
         self.docs()?
             .into_iter()
             .filter(|d| d.1 == "revoke")
-            .map(|(id, _, b)| Ok(encode_revocation_file(&Signed::decode(&b)?, &self.proofs(&id)?)))
+            .map(|(id, _, b)| Ok(encode_revocation_file(&Signed::decode(&b)?, &self.proofs(&id).unwrap_or_default())))
             .collect()
     }
 
@@ -786,51 +1017,65 @@ impl Vault {
     pub fn export<W: Write + Seek>(&self, head: &str, only: Option<&[String]>, out: W) -> Result<()> {
         let target = id_from_hex(head)?;
         let records = self.records()?;
-        let project = records.get(&target).ok_or_else(|| Error::NotFound("no such version".into()))?.1.project;
+        let Some(project) = records.get(&target).map(|r| r.1.project) else {
+            // A version that is there but unreadable is named as such.
+            return Err(match self.record(&target) {
+                Err(e) if self.dir.join("records").join(head).exists() => e,
+                _ => Error::NotFound("no such version".into()),
+            });
+        };
         let entries = self.manifest(&target)?;
         let leaves: Vec<Hash> = entries.iter().map(FileEntry::leaf).collect();
-        if let Some(wanted) = only
-            && let Some(w) = wanted.iter().find(|w| !entries.iter().any(|e| &e.path == *w)) {
+        let wanted: Option<HashSet<&str>> = only.map(|o| o.iter().map(String::as_str).collect());
+        if let Some(wanted) = &wanted {
+            let have: HashSet<&str> = entries.iter().map(|e| e.path.as_str()).collect();
+            if let Some(w) = wanted.iter().find(|w| !have.contains(*w)) {
                 return Err(Error::NotFound(format!("no file {w:?} in this version")));
             }
-        let files: Vec<Disclosed> = entries
+        }
+        let chosen: Vec<usize> = (0..entries.len())
+            .filter(|&i| wanted.as_ref().is_none_or(|w| w.contains(entries[i].path.as_str())))
+            .collect();
+        let files: Vec<Disclosed> = chosen
             .iter()
-            .enumerate()
-            .filter(|(_, e)| only.is_none_or(|o| o.contains(&e.path)))
-            .map(|(i, e)| Disclosed { entry: e.clone(), index: i as u64, path: crate::merkle::path(&leaves, i) })
+            .zip(crate::merkle::paths(&leaves, &chosen))
+            .map(|(&i, path)| Disclosed { entry: entries[i].clone(), index: i as u64, path })
             .collect();
 
         // The target, its ancestors (the version chain) and its descendants (their timestamps
         // cover it). Unrelated branches and their messages stay private.
-        let mut wanted_ids = HashSet::from([target]);
+        let mut ancestors = HashSet::new();
         let mut todo = vec![target];
         while let Some(id) = todo.pop() {
-            for p in records.get(&id).map(|r| r.1.parents.as_slice()).unwrap_or_default() {
-                if wanted_ids.insert(*p) {
+            for p in &records[&id].1.parents {
+                if !records.contains_key(p) {
+                    let p = &hex::encode(p)[..16];
+                    return Err(Error::Crypto(format!("the earlier version {p} is damaged or missing")));
+                }
+                if ancestors.insert(*p) {
                     todo.push(*p);
                 }
             }
         }
-        let mut later = HashSet::from([target]);
-        loop {
-            let found: Vec<Hash> = records
-                .iter()
-                .filter(|(id, r)| !later.contains(*id) && r.1.parents.iter().any(|p| later.contains(p)))
-                .map(|(id, _)| *id)
-                .collect();
-            if found.is_empty() {
-                break;
+        let mut children: HashMap<Hash, Vec<Hash>> = HashMap::new();
+        for (id, (_, v)) in records.iter().filter(|r| r.1.1.project == project) {
+            for p in &v.parents {
+                children.entry(*p).or_default().push(*id);
             }
-            later.extend(found);
         }
-        wanted_ids.extend(later);
-        let mine: HashMap<&Hash, &(Signed, Version)> =
-            records.iter().filter(|r| r.1 .1.project == project && wanted_ids.contains(r.0)).collect();
-        let mut certs = Vec::new();
-        for id in self.ids("certs")? {
-            let c = Signed::decode(&self.must(&format!("certs/{}", hex::encode(id)))?)?;
-            certs.push(c);
+        let mut later = HashSet::new();
+        let mut todo = vec![target];
+        while let Some(id) = todo.pop() {
+            for c in children.get(&id).into_iter().flatten() {
+                // A later version that cannot be verified any more is left out.
+                if self.cert(&records[c].1.cert_id).is_ok() && later.insert(*c) {
+                    todo.push(*c);
+                }
+            }
         }
+        let mine: BTreeSet<Hash> = [target].into_iter().chain(ancestors.iter().copied()).chain(later).collect();
+        let signers: BTreeSet<Hash> = mine.iter().map(|id| records[id].1.cert_id).collect();
+        let certs = signers.iter().map(|id| Ok(self.cert(id)?.0)).collect::<Result<_>>()?;
         let mut b = Bundle {
             target,
             certs,
@@ -842,10 +1087,8 @@ impl Vault {
             proofs: Vec::new(),
         };
         let mut documents = Vec::new();
-        let mut ids: Vec<&Hash> = mine.keys().copied().collect();
-        ids.sort_unstable();
-        for id in ids {
-            let s = &mine[id].0;
+        for id in &mine {
+            let s = &records[id].0;
             b.records.push(s.clone());
             documents.push((*id, s.encode()));
         }
@@ -854,13 +1097,13 @@ impl Vault {
                 "revoke" => b.revocations.push(Signed::decode(&data)?),
                 "witness" => {
                     let v = cbor::decode(&data)?;
-                    if !mine.contains_key(&Witness::open(&v)?.0.head) {
+                    if !mine.contains(&Witness::open(&v)?.0.head) {
                         continue;
                     }
                     b.witnesses.push(v);
                 }
                 "renew" => {
-                    if !mine.contains_key(&Renewal::decode(&data)?.head) {
+                    if !mine.contains(&Renewal::decode(&data)?.head) {
                         continue;
                     }
                     b.renewals.push(data.clone());
@@ -870,11 +1113,20 @@ impl Vault {
             documents.push((id, data));
         }
         for (id, _) in &documents {
-            for p in self.proofs(id)? {
+            for p in self.proofs(id).unwrap_or_default() {
                 b.proofs.push((*id, p));
             }
         }
+        if b.encode().len() as u64 > bundle::MAX_INDEX {
+            // The target's date does not depend on the timestamps of earlier versions.
+            b.proofs.retain(|(id, _)| !ancestors.contains(id));
+            b.renewals.retain(|r| Renewal::decode(r).is_ok_and(|d| !ancestors.contains(&d.head)));
+            if b.encode().len() as u64 > bundle::MAX_INDEX {
+                return Err(Error::Input("this version's history is too large for one bundle".into()));
+            }
+        }
         let shas: Vec<Hash> = b.files.iter().map(|f| f.entry.sha256).collect();
-        bundle::write(out, &b, &documents, &self.headers_text()?, |i| Ok(Box::new(self.open_blob(&shas[i])?)))
+        let headers = self.headers_text().unwrap_or_default();
+        bundle::write(out, &b, &documents, &headers, |i| Ok(Box::new(self.open_blob(&shas[i])?)))
     }
 }

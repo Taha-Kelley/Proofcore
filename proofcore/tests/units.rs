@@ -1,6 +1,6 @@
 mod common;
-use common::mine;
-use proofcore::anchors::bitcoin::{Explorers, Header, HeaderSource};
+use common::{mine, mine_after};
+use proofcore::anchors::bitcoin::{Explorers, Header, HeaderSource, TrustedHeaders};
 use proofcore::anchors::{ots, Http};
 use proofcore::crypto::{DeviceSigner, SoftwareKeys};
 use proofcore::{cbor, merkle, seal};
@@ -159,7 +159,7 @@ fn explorers_need_agreement() {
     let serve = |list: &[(&str, Header)]| {
         let mut m = HashMap::new();
         for (base, h) in list {
-            let hash = "a".repeat(64);
+            let hash = h.hash_hex();
             m.insert(format!("https://{base}/block-height/5"), hash.clone().into_bytes());
             m.insert(format!("https://{base}/block/{hash}/header"), hex::encode(h.0).into_bytes());
         }
@@ -169,6 +169,65 @@ fn explorers_need_agreement() {
     assert!(serve(&[("x", good)]).header(5).is_err());
     assert!(serve(&[("x", good), ("y", evil)]).header(5).is_err());
     assert!(serve(&[("x", good), ("y", good), ("z", evil)]).header(5).is_err());
+    // A block hash that does not hash to the returned header is refused.
+    let mut m = HashMap::new();
+    let wrong = "a".repeat(64);
+    m.insert("https://x/block-height/5".to_string(), wrong.clone().into_bytes());
+    m.insert(format!("https://x/block/{wrong}/header"), hex::encode(good.0).into_bytes());
+    let bad = Explorers { http: Box::new(Servers(m)), urls: vec!["https://x".into()] };
+    assert!(bad.header(5).is_err());
+}
+
+#[test]
+fn header_files_reject_spoofed_tips_and_count_only_linked_headers() {
+    let h = mine(&[1; 32], 100);
+    let hhex = hex::encode(h.0);
+    assert!(TrustedHeaders::parse(&format!("tip 1009\n1000 {hhex}\n")).is_err());
+    assert!(TrustedHeaders::parse(&format!("1000 {hhex}\n1000 {hhex}\n")).is_err());
+    let src = TrustedHeaders::parse(&format!("1000 {hhex}\n")).unwrap();
+    assert_eq!((src.tip_height().unwrap(), src.confirmations(1000, 1000)), (1000, 1));
+    let mut text = format!("1000 {hhex}\n");
+    let mut prev = h;
+    for height in 1001..=1006 {
+        let next = mine_after(&prev, &[0; 32], prev.time() + 1);
+        text += &format!("{height} {}\n", hex::encode(next.0));
+        prev = next;
+    }
+    let src = TrustedHeaders::parse(&text).unwrap();
+    assert_eq!(src.confirmations(1000, 1006), 7);
+    // Breaking one link stops the count there.
+    let mut broken = format!("1000 {hhex}\n");
+    let mut prev = h;
+    for height in 1001..=1002 {
+        let next = mine_after(&prev, &[0; 32], prev.time() + 1);
+        broken += &format!("{height} {}\n", hex::encode(next.0));
+        prev = next;
+    }
+    prev = mine_after(&h, &[0; 32], 103);
+    broken += &format!("1003 {}\n", hex::encode(prev.0));
+    for height in 1004..=1006 {
+        let next = mine_after(&prev, &[0; 32], prev.time() + 1);
+        broken += &format!("{height} {}\n", hex::encode(next.0));
+        prev = next;
+    }
+    let src = TrustedHeaders::parse(&broken).unwrap();
+    assert_eq!(src.confirmations(1000, 1006), 3);
+}
+
+#[test]
+fn paths_and_renewals_have_strict_limits() {
+    for bad in ["CON", "NUL.txt", "a.", "a ", "com1", "LPT9.log"] {
+        assert!(proofcore::model::normalize_path(bad).is_err(), "{bad:?}");
+    }
+    for good in ["console", "a/b.txt", "COM10", "con_x.txt"] {
+        assert!(proofcore::model::normalize_path(good).is_ok(), "{good:?}");
+    }
+    let renewal = |n: usize| {
+        let r = proofcore::model::Renewal { head: [0; 32], proof_hashes: vec![[0; 32]; n], created: 1 };
+        r.encode()
+    };
+    assert!(proofcore::model::Renewal::decode(&renewal(1000)).is_ok());
+    assert!(proofcore::model::Renewal::decode(&renewal(1001)).is_err());
 }
 
 #[test]
@@ -196,4 +255,26 @@ fn vault_and_report_can_cross_threads() {
     send::<proofcore::vault::Vault>();
     send::<std::sync::Mutex<Option<proofcore::vault::Vault>>>();
     send::<proofcore::verify::Report>();
+}
+
+#[test]
+fn bundle_document_lists_have_hard_caps() {
+    let make = |witnesses: usize, renewals: usize| {
+        let bundle = cbor::Value::A(vec![
+            cbor::Value::T("proof/v1/bundle".into()),
+            cbor::Value::U(1),
+            cbor::Value::B(vec![0; 32]),
+            cbor::Value::A(vec![]),
+            cbor::Value::A(vec![]),
+            cbor::Value::A(vec![]),
+            cbor::Value::A(vec![]),
+            cbor::Value::A((0..witnesses).map(|_| cbor::Value::A(vec![])).collect()),
+            cbor::Value::A((0..renewals).map(|_| cbor::Value::B(vec![])).collect()),
+            cbor::Value::A(vec![]),
+        ]);
+        cbor::encode(&bundle)
+    };
+    assert!(proofcore::bundle::Bundle::decode(&make(1000, 1000)).is_ok());
+    assert!(proofcore::bundle::Bundle::decode(&make(1001, 0)).is_err());
+    assert!(proofcore::bundle::Bundle::decode(&make(0, 1001)).is_err());
 }

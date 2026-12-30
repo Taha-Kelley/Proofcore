@@ -11,7 +11,7 @@ pub enum Value {
 }
 
 const MAX_DEPTH: usize = 16;
-const MAX_ITEMS: usize = 500_000;
+const MAX_ITEMS: usize = 5_000_000;
 
 pub fn bytes(b: &[u8]) -> Value {
     Value::B(b.to_vec())

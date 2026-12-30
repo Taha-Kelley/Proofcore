@@ -7,6 +7,7 @@ pub mod bundle;
 pub mod cbor;
 pub mod crypto;
 pub mod error;
+pub mod files;
 pub mod merkle;
 pub mod model;
 pub mod network;

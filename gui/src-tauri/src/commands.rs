@@ -89,6 +89,8 @@ pub struct ExportResult {
 pub struct SavedFile {
     pub location: String,
     pub bytes: u64,
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -356,7 +358,7 @@ impl AppState {
             return Err(CmdError::input("Lock the vault before restoring from a backup."));
         }
         let mut moved_aside: Option<PathBuf> = None;
-        if self.vault_dir().exists() {
+        if self.has_vault() {
             if !replace_existing {
                 return Err(CmdError::new(
                     "exists",
@@ -581,7 +583,7 @@ impl AppState {
         };
         let written = locations::write_bytes(self.app_handle(), location, &bytes)?;
         self.touch();
-        Ok(SavedFile { location: location.trim().to_string(), bytes: written })
+        Ok(SavedFile { location: location.trim().to_string(), bytes: written, warnings: Vec::new() })
     }
 
     pub fn add_witness(&self, location: &str) -> Result<AddWitnessResult, CmdError> {
@@ -809,17 +811,27 @@ impl AppState {
     }
 
     pub fn export_backup(&self, location: &str) -> Result<SavedFile, CmdError> {
-        let ((), bytes) = {
+        let (warnings, bytes) = {
             let guard = self.lock_vault();
             let vault = guard.as_ref().ok_or_else(CmdError::locked)?;
             locations::write_file(self.app_handle(), location, |f| {
-                backup::create(vault, &mut *f)?;
+                let warnings = backup::create(vault, &mut *f)?;
                 f.flush().map_err(locations::io_err)?;
-                Ok(())
+                Ok(warnings)
             })?
         };
         self.touch();
-        Ok(SavedFile { location: location.trim().to_string(), bytes })
+        Ok(SavedFile { location: location.trim().to_string(), bytes, warnings })
+    }
+
+    pub fn check_vault(&self, files: bool) -> Result<Vec<String>, CmdError> {
+        let issues = {
+            let guard = self.lock_vault();
+            let vault = guard.as_ref().ok_or_else(CmdError::locked)?;
+            vault.check(files)?
+        };
+        self.touch();
+        Ok(issues)
     }
 
     pub fn list_devices(&self) -> Result<Vec<DeviceInfo>, CmdError> {
@@ -844,7 +856,7 @@ impl AppState {
         };
         let written = locations::write_bytes(self.app_handle(), location, &bytes)?;
         self.touch();
-        Ok(SavedFile { location: location.trim().to_string(), bytes: written })
+        Ok(SavedFile { location: location.trim().to_string(), bytes: written, warnings: Vec::new() })
     }
 
     pub fn save_revocation_file(&self, cert_id: &str, location: &str) -> Result<SavedFile, CmdError> {
@@ -870,7 +882,7 @@ impl AppState {
         })?;
         let written = locations::write_bytes(self.app_handle(), location, &bytes)?;
         self.touch();
-        Ok(SavedFile { location: location.trim().to_string(), bytes: written })
+        Ok(SavedFile { location: location.trim().to_string(), bytes: written, warnings: Vec::new() })
     }
 }
 
@@ -1065,6 +1077,11 @@ pub async fn update_settings(
 #[tauri::command]
 pub async fn export_backup(state: State<'_, AppState>, location: String) -> Result<SavedFile, CmdError> {
     blocking!(state, |st: &AppState| st.export_backup(&location))
+}
+
+#[tauri::command]
+pub async fn check_vault(state: State<'_, AppState>, files: bool) -> Result<Vec<String>, CmdError> {
+    blocking!(state, |st: &AppState| st.check_vault(files))
 }
 
 #[tauri::command]

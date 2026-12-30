@@ -39,6 +39,24 @@ pub fn path(leaves: &[Hash], index: usize) -> Vec<Hash> {
     p
 }
 
+/// The audit paths of several leaves, hashing the tree only once. Pairing level by level and
+/// carrying an odd last node up unchanged gives exactly the RFC 6962 tree.
+pub fn paths(leaves: &[Hash], indices: &[usize]) -> Vec<Vec<Hash>> {
+    let mut levels = vec![leaves.to_vec()];
+    while let Some(level) = levels.last()
+        && level.len() > 1
+    {
+        let next = level.chunks(2).map(|p| if p.len() == 2 { node_hash(&p[0], &p[1]) } else { p[0] }).collect();
+        levels.push(next);
+    }
+    indices
+        .iter()
+        .map(|&i| {
+            levels[..levels.len() - 1].iter().enumerate().filter_map(|(d, l)| l.get((i >> d) ^ 1).copied()).collect()
+        })
+        .collect()
+}
+
 pub fn verify_path(leaf: Hash, index: u64, size: u64, path: &[Hash], expected: &Hash) -> bool {
     if index >= size {
         return false;

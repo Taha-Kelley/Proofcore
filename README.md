@@ -16,13 +16,13 @@ Built with **Rust · Tauri v2 · React 19 · TypeScript · Tailwind CSS v4**, de
 ## Highlights
 
 - **Proof, not promises.** SHA-256 + SHA3-256 file hashing, Merkle roots, hybrid ECDSA P-256 + ML-DSA-65 signatures, device certificates and revocation are specified byte-for-byte in [`proofcore/SPEC.md`](proofcore/SPEC.md).
-- **Your files stay on your device.** The vault is encrypted locally with Argon2id and AES-256-GCM; only a blinded digest leaves the device for timestamp services. No accounts, telemetry, ads or remote scripts/fonts.
-- **Bitcoin + RFC 3161 anchors.** OpenTimestamps calendars (four defaults) are upgraded against Bitcoin block headers with a 6-confirmation and `1e12` minimum-difficulty policy; optional RFC 3161 timestamp tokens are checked against verifier-supplied roots.
+- **Your files stay on your device.** The vault is encrypted locally with Argon2id and AES-256-GCM; only a blinded digest leaves the device for timestamp services. No accounts, telemetry, ads or remote scripts/fonts. Storage writes are atomic, interrupted restores can be retried safely, **Check stored data** (`proof check`) reports damaged or missing vault objects, and a backup reports any items it could not read instead of claiming success.
+- **Bitcoin + RFC 3161 anchors.** OpenTimestamps calendars (four defaults) are upgraded against Bitcoin block headers with a 6-confirmation and `1e12` minimum-difficulty policy. Confirmations are counted only from `prev_hash`-linked headers (a `tip` line cannot inflate them), headers more than 7200 s in the future are rejected, and an explorer's header must match the block hash it returned. Optional RFC 3161 timestamp tokens are checked against verifier-supplied roots.
 - **Verify without unlocking.** The Verify screen needs no passphrase. `proof verify` and the independent Python verifier `verify.py` share no code and return four verdicts: `VALID`, `PENDING`, `INVALID`, `UNVERIFIABLE`.
 - **Desktop and Android from one codebase.** React 19 + Tauri v2 UI with a floating sidebar rail, Ctrl/Cmd+K command palette, G-shortcuts, scroll-aware mobile pill navigation, light/dark themes, lazy-loaded screens and a strict CSP.
 - **Android hardening.** `FLAG_SECURE` blocks screenshots, screen recording and the recents preview; files are read and written through SAF content URIs; the vault lives in the app's private data directory.
 - **Safety halt.** New registrations are suspended when at least three network sources answer and none has seen a Bitcoin block for more than 24 hours. Existing proofs and verification keep working.
-- **Published security audit.** A 540-case time-forgery audit of both verifiers is included in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md), including three confirmed findings that remain unfixed in the core. Read it before relying on the default policy for high-value claims.
+- **Published security audit and 0.2.0 fixes.** A 540-case time-forgery audit of both verifiers (0.1.0 baseline) is included in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md). ProofCore 0.2.0 fixes F1 (spoofed `tip`), F3 (Windows reserved paths), F5 (duplicate header heights) and F8 (document-count caps), tightens F4 (renewal limits and documented semantics) and partially mitigates F2 (linked-header confirmations, future-time bound, explorer block-hash matching). F2 is still open — no median-time-past, cumulative work, retargeting, chain selection or chain-derived difficulty floor — and F6, F7, F9 and F10 remain open or accepted. Read the audit before relying on the default policy for high-value claims.
 
 ## How it works
 
@@ -39,7 +39,7 @@ flowchart LR
 ```
 
 1. **Register.** Files are hashed locally and stored encrypted in the vault. A version record with a Merkle root and file metadata is signed by the device key, which is certified by the identity master key (hybrid P-256 + ML-DSA-65).
-2. **Anchor.** Pending digests are submitted to OpenTimestamps calendars (and optionally an RFC 3161 authority). Later, `upgrade` or the background sync collects the path to a Bitcoin block header and counts confirmations against trusted headers or public explorers.
+2. **Anchor.** Pending digests are submitted to OpenTimestamps calendars (and optionally an RFC 3161 authority). Later, `upgrade` or the background sync collects the path to a Bitcoin block header and counts confirmations only from contiguous `prev_hash`-linked headers supplied by the verifier's trusted header file or explorers; a `tip` line is checked for consistency but never trusted on its own.
 3. **Export.** A bundle contains the signed records, timestamp proofs, block headers (as evidence, not as trust) and either all files or a chosen subset. Bundles are **not encrypted**; a copy of `verify.py` is included for long-term reference.
 4. **Verify.** The verifier supplies the owner's fingerprint (received in advance) and either trusted block headers or online explorers, plus any trusted TSA roots or revocation files. The bundle is accepted as `VALID` only when every required check passes.
 
@@ -53,11 +53,11 @@ It does **not** prove authorship, originality or the creation date; Bitcoin bloc
 
 | Component | Stack | What it does |
 | --- | --- | --- |
-| `proofcore/` | Rust 2024 (edition 2024), crate `proofcore` 0.1.0 | Vault encryption, hybrid signatures, Merkle roots, OpenTimestamps, Bitcoin headers, RFC 3161, bundle format, verification, backup/restore |
-| `proofcore/src/bin/proof.rs` | Rust CLI (`clap`) | `proof init`, `register`, `anchor`, `upgrade`, `export`, `verify`, `tsa`, `witness`, `revoke`, `renew`, `restore`, `backup`, `network`, `devices`, `info`, `list` |
+| `proofcore/` | Rust 2024 (edition 2024), crate `proofcore` 0.2.0 | Vault encryption, atomic storage and unfinished-restore cleanup, integrity check, hybrid signatures, Merkle roots, OpenTimestamps, Bitcoin headers, RFC 3161, bundle format, verification, backup/restore |
+| `proofcore/src/bin/proof.rs` | Rust CLI (`clap`) | `proof init`, `register`, `anchor`, `upgrade`, `export`, `verify`, `tsa`, `witness`, `revoke`, `renew`, `restore`, `backup`, `network`, `devices`, `check`, `info`, `list` |
 | `proofcore/verify.py` | Python 3.9+ (`cryptography>=47`, OpenSSL CLI only for RFC 3161) | Independent verifier with no shared code with Rust |
 | `gui/` | Tauri v2.13, React 19, TypeScript ~6, Tailwind CSS v4, shadcn/ui, Vite 8 | Desktop and Android interface; all cryptography and verdicts stay in Rust |
-| `gui/src-tauri/` | Rust crate `proofcore-gui` 0.1.0 | `#[tauri::command]` handlers, app state, background sync/idle lock, settings, desktop/SAF file access, QR generation |
+| `gui/src-tauri/` | Rust crate `proofcore-gui` 0.2.0 | `#[tauri::command]` handlers, app state, background sync/idle lock, settings, desktop/SAF file access, QR generation, vault health check |
 
 ## Using the app
 
@@ -66,12 +66,12 @@ It does **not** prove authorship, originality or the creation date; Bitcoin bloc
 | Welcome | Create a new identity or restore from an encrypted backup |
 | Onboarding | Choose a passphrase (at least 10 characters, entered twice), write down the 24 recovery words shown once, confirm four random words, then receive the fingerprint, QR code and copy button |
 | Unlock | Unlock with the passphrase; verify a bundle without unlocking; restore from backup |
-| Restore | Restore an encrypted backup with the 24 words and a new passphrase; replacing an existing vault keeps the old folder as `vault.previous-<timestamp>` |
+| Restore | Restore an encrypted backup with the 24 words and a new passphrase; replacing an existing vault keeps the old folder as `vault.previous-<timestamp>`. An interrupted restore leaves an unfinished draft that can simply be retried without a replace confirmation |
 | Projects | Projects and versions newest first with "Local only / Waiting for Bitcoin / Proven" badges, network banners (suspended/offline/migrated), sync status and **Check now** |
 | Register | Project name, message (max 4096 bytes), files or a folder (symlinks refused), automatic timestamp submission and per-calendar results |
 | Version | Record and evidence, proofs, full or partial export with an unencrypted-export warning, RFC 3161 timestamp, witness attach/create, submit again, renew |
 | Verify | Works without unlocking: bundle, expected fingerprint, header source (online/file/none), optional trusted TSA roots and revocation files, extraction into a new folder, verdict, proven date, file list, Problems and Notes cards |
-| Security | Fingerprint and QR, encrypted backup, device list with revocation, OpenTimestamps calendars (at least 1) and block explorers (at least 2) |
+| Security | Fingerprint and QR, encrypted backup (warns and lists items when the backup is incomplete), **Check stored data** for vault health, device list with revocation, OpenTimestamps calendars (at least 1) and block explorers (at least 2) |
 | Guide | Six steps from files to proof, what the four verdicts mean, what a proof does and does not say, good-to-know answers, safety rules and quick actions |
 
 | Smart navigation | Verification result |
@@ -91,7 +91,7 @@ More screens are in [`docs/screenshots/`](docs/screenshots/) and the full walkth
 | OpenSSL CLI | Needed for RFC 3161 tokens and the RFC 3161 tests | OpenSSL 3.x |
 | Android build | Android SDK, NDK 29, JDK 17+ (tested with platform 37) | Debug APK built with NDK 29.0.14206865, JDK 17 |
 | Android device | Android 15+ recommended (edge-to-edge inset handling) | Samsung SM-A366B, Android 17 / API 37, arm64-v8a |
-| Disk | About 5 MB for the source tree; a vault grows with the encrypted files you register | 158 source files, 4.3 MB staging tree |
+| Disk | About 5 MB for the source tree; a vault grows with the encrypted files you register | 160 source files, 4.4 MB staging tree |
 
 ## Installation
 
@@ -118,7 +118,7 @@ cd ..
 
 `npm run dev` starts only the Vite frontend; screens call Tauri commands and will not work outside the Tauri shell. Use `npx tauri dev`.
 
-For Android, see [`docs/ANDROID.md`](docs/ANDROID.md). Prebuilt Windows artifacts (`ProofCore_0.1.0_x64-setup.exe`, `ProofCore_0.1.0_x64_en-US.msi` and a portable `proofcore-gui.exe`) and a debug Android APK are attached to the [GitHub Releases](https://github.com/Taha-Kelley/Proofcore/releases) page.
+For Android, see [`docs/ANDROID.md`](docs/ANDROID.md). Prebuilt Windows artifacts (`ProofCore_0.2.0_x64-setup.exe`, `ProofCore_0.2.0_x64_en-US.msi` and a portable `ProofCore_0.2.0_x64-portable.exe`) and a debug Android APK are attached to the [GitHub Releases](https://github.com/Taha-Kelley/Proofcore/releases) page.
 
 ## Running
 
@@ -145,6 +145,7 @@ proof anchor                                # submit pending digests to OpenTime
 proof upgrade                               # collect the path to a Bitcoin block
 proof export <HEAD> -o proof.zip            # <HEAD> is printed by register
 proof backup -o backup.bin                  # encrypted backup
+proof check                                 # read everything back and report damage
 ```
 
 The vault directory defaults to `./vault`; override it with `--vault <DIR>` or `PROOF_VAULT`. `proof --help` and `proof <command> --help` list all flags; `proof verify --help` shows the verifier options.
@@ -166,7 +167,7 @@ python3 -m pip install "cryptography>=47"
 python3 verify.py proof.zip --fingerprint <hex> --headers headers.txt
 ```
 
-`headers.txt` must come from a source the verifier trusts. A bundle also carries a copy of `verify.py` for long-term reference; never run the copy inside a bundle from someone you do not trust. Use your own copy from this repository; `proof verify` adds a note when the two differ.
+`headers.txt` must come from a source the verifier trusts. Its format is `tip N` (optional consistency line that must equal the highest header present) followed by `height hex` lines; duplicate heights and conflicting tips are refused, and confirmations are counted only from headers linked by `prev_hash`. A header timestamp more than 7200 seconds ahead of the verifier's clock is rejected, and when explorers are used the returned header must hash to the block hash returned for that height. A bundle also carries a copy of `verify.py` for long-term reference; never run the copy inside a bundle from someone you do not trust. Use your own copy from this repository; `proof verify` adds a note when the two differ.
 
 | Verdict | Exit code | Meaning |
 | --- | --- | --- |
@@ -188,6 +189,7 @@ macOS:    ~/Library/Application Support/org.proofcore.app/
   vault/                     open vault folder
     vault.cbor               KDF header: Argon2id salt/params + wrapped data key
     lock                     single-instance lock file
+    unfinished               marker present only while a create/restore is in progress
     device                   encrypted device signing key
     meta                     encrypted identity metadata and network state
     blobs/                   encrypted registered file contents (keyed by HMAC name)
@@ -200,14 +202,15 @@ macOS:    ~/Library/Application Support/org.proofcore.app/
   verified/                  default extraction folder for verified files
 ```
 
-The CLI uses the same vault folder layout under `./vault` (or `--vault`). Restoring a backup over an existing vault renames the old folder to `vault.previous-<timestamp>` and keeps it. `settings.json` is non-secret and stored next to the vault, never inside it.
+The CLI uses the same vault folder layout under `./vault` (or `--vault`). Restoring a backup over an existing vault renames the old folder to `vault.previous-<timestamp>` and keeps it; a failed or interrupted restore leaves no published `vault.cbor` and can be run again. `settings.json` is non-secret and stored next to the vault, never inside it. `proof check` (or **Check stored data** in the GUI) reads every stored object and, with `--files`, every encrypted file copy, reporting damaged or missing items while the rest of the vault stays usable.
 
 Defaults (from `proofcore/src/anchors/bitcoin.rs`, `proofcore/src/anchors/ots.rs` and `gui/src-tauri/src/settings.rs`):
 
 - **Block explorers (3):** `https://blockstream.info/api`, `https://mempool.space/api`, `https://mempool.emzy.de/api`. The GUI requires at least two, allows up to 16, and rejects plain HTTP except loopback.
 - **OpenTimestamps calendars (4):** `https://a.pool.opentimestamps.org`, `https://b.pool.opentimestamps.org`, `https://a.pool.eternitywall.com`, `https://ots.btc.catallaxy.com`. The GUI requires at least one and allows up to 16.
 - **RFC 3161 TSA:** empty until the user enters an address (HTTPS or loopback only).
-- **Policy:** `min_difficulty = 1e12`, `min_confirmations = 6`, clock margin 7200 s, maximum extraction size 8 GiB, up to 100,000 input files and folder depth 64. The GUI never sends `min_difficulty` or `min_confirmations`; the backend always starts from `Policy::default()`.
+- **Policy:** `min_difficulty = 1e12`, `min_confirmations = 6`, clock margin 7200 s, header future bound 7200 s, maximum extraction size 8 GiB, up to 100,000 input files and folder depth 64. The GUI never sends `min_difficulty`, `min_confirmations` or `now`; the backend always starts from `Policy::default()` with the current clock.
+- **Bundle and document limits:** bundle index ≤ 128 MiB, 100,000 disclosed files, 10,000 versions, 1,000 certificates, 200,000 proofs, 1,000 revocations, 1,000 witnesses, 1,000 renewals, renewal `proof_hashes` ≤ 1,000, CBOR items ≤ 5,000,000, CBOR depth ≤ 16, vault versions per project ≤ 10,000.
 - **Idle lock:** 5 minutes without activity drops the vault handle and returns to the Unlock screen. Background sync runs on start and then hourly.
 
 ## Privacy and ethics
@@ -226,13 +229,13 @@ Observed on the development machine (Windows 11 build 10.0.28000 x64, Intel Core
 
 | Check | Command | Observed result |
 | --- | --- | --- |
-| Core tests | `cd proofcore && cargo test --release --no-fail-fast` | 33 active tests + 1 ignored golden writer: **32 passed, 1 failed on Windows** (`e2e::storage_rejects_bad_input_and_wrong_secrets` panics at `tests/e2e.rs:304` reading the vault file while Windows holds its mandatory byte-range lock, OS error 33). Other suites: e2e 10/11, golden 1 pass + 1 ignored, review 9/9, tsa 1/1, units 11/11. CI ran the same suite on Ubuntu for commit `8d7a8d0`: all 33 active tests passed (the lock is advisory on Linux). |
-| GUI Rust tests | `cd gui/src-tauri && cargo test` | **8/8 passed** (5 unit + 3 integration, 12.3 s): settings defaults/validation, plain HTTP only for loopback, one explorer refused, repair never lowers values, QR SVG; mock-IPC register/export/verify flow, local OpenSSL RFC 3161 authority, backup/restore, idle lock and device revocation |
-| Frontend | `cd gui && npm run lint && npm run build` | **Passed**: `tsc -b`, ESLint and Vite production build; main JS bundle 492,481 bytes (492 KB), CSS 112,933 bytes, Inter fonts bundled locally |
-| Browser UI checks (local harness, not in this repository) | Playwright driving Edge against the production build with mocked IPC | **114 checks, 0 issues, 0 console errors**: 85 flow checks + 29 smart-navigation checks at 1280×860 and 360×800, light and dark, no horizontal overflow at 360 px |
-| Time-forgery audit (local differential harness, not in this repository) | 540 generated attacks run through the Rust verifier and `verify.py` | **540 cases:** 474 PASS, 3 PASS-REJECTED, 38 BENIGN, 15 POLICY-VALID, 3 FORGERY (F1), 7 DIFF; findings F1–F10 in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) and `gui/audit/results.csv` |
-| Desktop build | `cd gui && npx tauri build` | `proofcore-gui.exe` (18,416,128 bytes) plus `ProofCore_0.1.0_x64_en-US.msi` (6.49 MiB) and `ProofCore_0.1.0_x64-setup.exe` (4.53 MiB); the standalone exe was started and showed a responding window titled "ProofCore" |
-| Android debug build | `cd gui && npx tauri android build --debug --target aarch64 --apk` | Debug APK built; installed and exercised on a Samsung SM-A366B (Android 17 / API 37) through ADB: onboarding, SAF registration and calendar submission, export, public verification (PENDING), tampered bundle (INVALID), encrypted backup, `FLAG_SECURE` and relaunch with the vault intact |
+| Core tests | `cd proofcore && cargo test --release --no-fail-fast` | 51 active tests + 2 ignored long tests (golden writer, 70,000-file round trip): **50 passed, 1 failed on Windows** (`e2e::storage_rejects_bad_input_and_wrong_secrets` panics at `tests/e2e.rs:336` reading the vault file while Windows holds its mandatory byte-range lock, OS error 33). Other suites: e2e 11/12, golden 1 pass + 1 ignored, review 9/9, storage 14/14 + 1 ignored, tsa 1/1, units 14/14. The same suite runs on Ubuntu in CI where file locks are advisory. |
+| GUI Rust tests | `cd gui/src-tauri && cargo test` | **9/9 passed** (5 unit + 4 integration): settings defaults/validation, plain HTTP only for loopback, one explorer refused, repair never lowers values, QR SVG; mock-IPC register/export/verify flow, local OpenSSL RFC 3161 authority, backup/restore, vault check, incomplete-backup warnings, unfinished-restore retry, idle lock and device revocation |
+| Frontend | `cd gui && npm run lint && npm run build` | **Passed**: `tsc -b`, ESLint and Vite production build; main JS bundle 492.52 kB (156.53 kB gzip), CSS 112.93 kB, Inter fonts bundled locally |
+| Browser UI checks (local harness, not in this repository) | Playwright driving Edge against the production build with mocked IPC | **115 checks, 0 issues, 0 console errors**: 86 flow checks + 29 smart-navigation checks at 1280×860 and 360×800, light and dark, no horizontal overflow at 360 px; includes the new vault-health check |
+| Time-forgery audit (local differential harness, not in this repository) | 540 generated attacks run through the Rust verifier and `verify.py` | **0.1.0 baseline: 540 cases** (474 PASS, 3 PASS-REJECTED, 38 BENIGN, 15 POLICY-VALID, 3 FORGERY F1, 7 DIFF). ProofCore 0.2.0 adds targeted fixes and regression tests for F1/F3/F4 limits/F5/F8 and partial F2 mitigations; the 540-case harness was not rerun. Status in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) and baseline results in `gui/audit/results.csv` |
+| Desktop build | `cd gui && npx tauri build` | `proofcore-gui.exe` (18,612,224 bytes) plus `ProofCore_0.2.0_x64_en-US.msi` (6.55 MiB / 6,873,088 bytes) and `ProofCore_0.2.0_x64-setup.exe` (4.57 MiB / 4,790,794 bytes); the standalone exe was started and showed a responding window titled "ProofCore" |
+| Android debug build | `cd gui && npx tauri android build --debug --target aarch64 --apk` | `ProofCore_0.2.0_android-arm64-debug.apk` (244,998,425 bytes) rebuilt; no device was connected, so the on-device test record is from the 0.1.0 debug APK (see [`docs/ANDROID.md`](docs/ANDROID.md)) |
 
 CI (`.github/workflows/ci.yml`) runs three jobs on every push to `main`, pull request and manual dispatch: `core` on `ubuntu-latest` (Rust tests with Python `cryptography` and OpenSSL), `gui-frontend` on `ubuntu-latest` (Node 24 `npm ci`, lint, build), and `gui-rust` on `windows-latest` (Node build + `cargo test`). Because this repository uses Git's SHA-256 object format, the workflow downloads the source archive from codeload instead of using `actions/checkout`.
 
@@ -262,15 +265,15 @@ Proofcore/
     SECURITY_AUDIT.md        540-case time-forgery audit and findings
     screenshots/             curated UI screenshots (no personal data)
   proofcore/
-    Cargo.toml, Cargo.lock   crate proofcore 0.1.0
+    Cargo.toml, Cargo.lock   crate proofcore 0.2.0
     SPEC.md                  byte-level proof format specification
-    src/                     core library and proof CLI
-    tests/                   e2e, review, tsa, units, golden tests
+    src/                     core library and proof CLI (including atomic files.rs storage helpers)
+    tests/                   e2e, review, storage, tsa, units, golden tests
     testdata/                golden bundle and sample .ots fixture
     verify.py                independent Python verifier
     README.md                core crate notes
   gui/
-    package.json, package-lock.json, vite.config.ts, tsconfig*.json
+    package.json (0.2.0), package-lock.json, vite.config.ts, tsconfig*.json
     src/                     React 19 frontend (screens, components, lib)
     public/                  app icon
     src-tauri/
@@ -301,7 +304,7 @@ Proofcore/
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Core test fails at `tests/e2e.rs:304` with `Os { code: 33 ... locked a portion of the file }` | The test reads the vault file while this process holds Windows' mandatory lock on it | Expected on Windows; run the core suite on Linux or macOS (CI does) or accept 32/33 on Windows. Do not edit the test to skip the check. |
+| Core test fails at `tests/e2e.rs:336` with `Os { code: 33 ... locked a portion of the file }` | The test reads the vault file while this process holds Windows' mandatory lock on it | Expected on Windows; run the core suite on Linux or macOS (CI does) or accept 50/51 on Windows. Do not edit the test to skip the check. |
 | `python3: command not found` or `No module named cryptography` | Python or the verifier dependency is missing | Install Python 3 and run `python3 -m pip install "cryptography>=47"` |
 | RFC 3161 tests fail or print `openssl must run` / skip | OpenSSL CLI is not on `PATH` | Install OpenSSL 3.x; the GUI test prints a skip message when it is missing, core tests require it |
 | Screens fail with `invoke` errors in the browser | Running `npm run dev` without Tauri | Use `npx tauri dev` or the built desktop app |
@@ -312,10 +315,13 @@ Proofcore/
 | Verification returns `PENDING` | The timestamp proof is not yet confirmed deeply enough in Bitcoin (fewer than 6 confirmations) | Check again later with **Check now** |
 | Extraction is refused | The target folder already exists | Choose a new folder name |
 | `the vault is open in another process` | Another app or CLI process holds the vault lock | Close the other process and retry |
+| **Backup incomplete** or `proof backup` lists items | Some stored objects or encrypted file copies are damaged or missing | Run **Check stored data** / `proof check --files`, keep the damaged vault for inspection and restore from an earlier good backup if available |
+| `headers.txt` rejected or verification `PENDING` unexpectedly | Spoofed `tip`, duplicate height, broken `prev_hash` link, header time too far ahead, or fewer than 6 linked headers | Supply contiguous `prev_hash`-linked headers and a `tip` equal to the highest height present; confirmations count only linked headers |
+| **Vault health** reports issues | One or more stored objects or file copies cannot be decrypted or read | The report names each item; export/verify unaffected versions and restore from backup when needed |
 
 ## Limitations and roadmap
 
-- **Audit findings remain open.** F1 and F2 are High-severity time-forgery weaknesses in the core verification policy, and F3 is a Windows path-handling issue. The core was intentionally left unchanged for this release; fixes and test-fixture updates are proposed in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md). No human expert has audited this code; do not use it for legal or commercial claims without an independent review.
+- **Audit findings: F2 remains open and F6/F7/F9/F10 are open or accepted.** ProofCore 0.2.0 fixes F1 (spoofed `tip`), F3 (Windows reserved/trailing paths), F5 (duplicate header heights) and F8 (document-count caps), and tightens F4 (renewal limits and documented semantics). F2 is only partially mitigated: linked-header confirmations, a 7200 s future bound and explorer block-hash matching are in place, but median-time-past, cumulative work, retargeting, chain selection, a chain-derived difficulty floor (default `1e12`) and independent explorer trust are not implemented. F6 (Rust/Python RFC 3161 token classification), F7 (TSA revocation/future `genTime`), F9 (ancestor revocation) and F10 (unsigned proof fields) remain open or accepted. The 540-case audit results are the 0.1.0 baseline and the harness was not rerun for 0.2.0. See [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md). No human expert has audited this code; do not use it for legal or commercial claims without an independent review.
 - **Device keys are software-only.** TPM and Android Keystore support would require implementing `DeviceSigner`.
 - **Android is debug-only.** No release keystore, signing config, Play Store packaging or release APK/AAB is included; the debug APK is large because it is unstripped.
 - **Platform coverage is uneven.** The desktop app was built and smoke-tested on Windows 11 only; macOS and Linux GUI builds were not tested. The core has run on Linux and Windows (with the lock-file test caveat above).

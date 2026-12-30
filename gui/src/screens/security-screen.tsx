@@ -49,7 +49,14 @@ export function SecurityScreen({
   const [devices, setDevices] = useState<DeviceInfo[] | null>(null)
   const [devicesError, setDevicesError] = useState<string | null>(null)
   const [backupBusy, setBackupBusy] = useState(false)
-  const [backupSaved, setBackupSaved] = useState<{ location: string; bytes: number } | null>(null)
+  const [backupSaved, setBackupSaved] = useState<{
+    location: string
+    bytes: number
+    warnings: string[]
+  } | null>(null)
+  const [checkBusy, setCheckBusy] = useState(false)
+  const [checkIssues, setCheckIssues] = useState<string[] | null>(null)
+  const [checkError, setCheckError] = useState<string | null>(null)
   const [revokeTarget, setRevokeTarget] = useState<DeviceInfo | null>(null)
   const [revokeWords, setRevokeWords] = useState("")
   const [revokeBusy, setRevokeBusy] = useState(false)
@@ -108,8 +115,13 @@ export function SecurityScreen({
       setBackupBusy(true)
       try {
         const saved = await api.exportBackup(location)
-        setBackupSaved(saved)
-        toast.success("Encrypted backup saved.")
+        const warnings = saved.warnings ?? []
+        setBackupSaved({ location: saved.location, bytes: saved.bytes, warnings })
+        if (warnings.length === 0) {
+          toast.success("Encrypted backup saved.")
+        } else {
+          toast.warning("Backup saved, but some stored data could not be read.")
+        }
       } catch (e) {
         toast.error(toCmdError(e).message)
       } finally {
@@ -117,6 +129,24 @@ export function SecurityScreen({
       }
     } catch (e) {
       toast.error(toCmdError(e).message)
+    }
+  }
+
+  async function checkData() {
+    setCheckBusy(true)
+    setCheckError(null)
+    try {
+      const issues = await api.checkVault(true)
+      setCheckIssues(issues)
+      if (issues.length === 0) {
+        toast.success("No damage found in your vault.")
+      } else {
+        toast.warning(`${issues.length} issue${issues.length === 1 ? "" : "s"} found in your vault.`)
+      }
+    } catch (e) {
+      setCheckError(toCmdError(e).message)
+    } finally {
+      setCheckBusy(false)
     }
   }
 
@@ -273,7 +303,26 @@ export function SecurityScreen({
                 once unlocked your vault can still read older backups.
               </AlertDescription>
             </Alert>
-            {backupSaved && (
+            {backupSaved && backupSaved.warnings.length > 0 && (
+              <Alert className="border-amber-500/40 bg-amber-500/5">
+                <AlertTriangleIcon className="text-amber-600 dark:text-amber-400" />
+                <AlertTitle>Backup incomplete</AlertTitle>
+                <AlertDescription>
+                  <p>These stored items could not be read and are not in the backup:</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {backupSaved.warnings.map((warning) => (
+                      <li key={warning} className="break-words">
+                        {warning}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 font-mono text-xs break-all">
+                    <bdi>{backupSaved.location}</bdi>
+                  </p>
+                </AlertDescription>
+              </Alert>
+            )}
+            {backupSaved && backupSaved.warnings.length === 0 && (
               <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
                 <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-primary" />
                 <div className="min-w-0">
@@ -287,6 +336,63 @@ export function SecurityScreen({
             <Button type="button" onClick={saveBackup} disabled={backupBusy} className="h-10 w-full sm:h-8 sm:w-auto">
               {backupBusy ? <RefreshCwIcon className="animate-spin" /> : <DownloadIcon />}
               {backupBusy ? "Writing backup…" : "Save encrypted backup…"}
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Vault health</CardTitle>
+            <CardDescription>
+              Check every stored record, proof, certificate and file copy for damage. Missing or
+              damaged data is named, and the rest of the vault stays usable.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {checkError && (
+              <Alert variant="destructive">
+                <AlertTriangleIcon />
+                <AlertTitle>Could not check the vault</AlertTitle>
+                <AlertDescription>{checkError}</AlertDescription>
+              </Alert>
+            )}
+            {checkIssues !== null && checkIssues.length === 0 && (
+              <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-primary" />
+                <div>
+                  <p className="font-medium">No damage found</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Every stored record, proof, certificate and file copy could be read.
+                  </p>
+                </div>
+              </div>
+            )}
+            {checkIssues !== null && checkIssues.length > 0 && (
+              <Alert className="border-amber-500/40 bg-amber-500/5">
+                <AlertTriangleIcon className="text-amber-600 dark:text-amber-400" />
+                <AlertTitle>
+                  {checkIssues.length} issue{checkIssues.length === 1 ? "" : "s"} found
+                </AlertTitle>
+                <AlertDescription>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {checkIssues.map((issue) => (
+                      <li key={issue} className="break-words">
+                        {issue}
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void checkData()}
+              disabled={checkBusy}
+              className="h-10 w-full sm:h-8 sm:w-auto"
+            >
+              {checkBusy ? <RefreshCwIcon className="animate-spin" /> : <ShieldCheckIcon />}
+              {checkBusy ? "Checking stored data…" : "Check stored data"}
             </Button>
           </CardContent>
         </Card>

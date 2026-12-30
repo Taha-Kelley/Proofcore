@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 import zipfile
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, mldsa, utils
 
 
 CLOCK_MARGIN = 7200  # block and device clocks differ by up to this much
+MAX_FUTURE = 7200  # a block header timestamp further ahead is rejected
 MAX_EXTRACT = 8 << 30
 
 
@@ -54,7 +56,7 @@ def decode(data):
     def value(depth):
         nonlocal items
         items += 1
-        need(depth <= 16 and items <= 500_000, "CBOR too large")
+        need(depth <= 16 and items <= 5_000_000, "CBOR too large")
         first = take(1)[0]
         major, info = first >> 5, first & 31
         if info < 24:
@@ -145,7 +147,14 @@ def safe_path(p):
     need(0 < len(p.encode()) <= 1024, "path length")
     bidi = "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
     need(not any(unicodedata.category(c) in ("Cc", "Cn") or c in "\\:" + bidi for c in p), "unsafe path character")
-    need(all(c not in ("", ".", "..") and len(c.encode()) <= 255 for c in p.split("/")), "unsafe path")
+
+    def reserved(c):
+        base = c.split(".")[0].upper()
+        return base in ("CON", "PRN", "AUX", "NUL") or (
+            len(base) == 4 and base[:3] in ("COM", "LPT") and base[3] in "123456789")
+
+    need(all(c not in ("", ".", "..") and len(c.encode()) <= 255 and not c.endswith((".", " "))
+             and not reserved(c) for c in p.split("/")), "unsafe path")
     return p
 
 
@@ -302,6 +311,19 @@ def block_work(header):
     return value <= target, (0xFFFF / mant) * 256.0 ** (0x1D - exp)
 
 
+def header_hash(header):
+    return hashlib.sha256(hashlib.sha256(header).digest()).digest()
+
+
+def confirmations(header_map, height):
+    if height not in header_map:
+        return 0
+    prev, count, h = header_map[height], 1, height
+    while (h + 1) in header_map and header_map[h + 1][4:36] == header_hash(prev):
+        prev, count, h = header_map[h + 1], count + 1, h + 1
+    return count
+
+
 def eval_ots(data, target, a):
     best, pending, missing, wrong = None, False, None, None
     found = ots_attestations(data, target)
@@ -324,12 +346,14 @@ def eval_ots(data, target, a):
             wrong = f"proof does not match Bitcoin block {height}"
             continue
         ok, difficulty = block_work(header)
+        t = int.from_bytes(header[68:72], "little")
         if not ok or difficulty < a.min_difficulty:
             missing = f"block {height} lacks the required proof of work"
-        elif a.tip + 1 - height < 6:
+        elif t > int(time.time()) + MAX_FUTURE:
+            missing = f"block {height} timestamp is too far in the future"
+        elif confirmations(a.header_map, height) < 6:
             pending = True
         else:
-            t = int.from_bytes(header[68:72], "little")
             best = t if best is None else min(best, t)
     if best is not None:
         return "ok", best
@@ -424,7 +448,7 @@ def check_layout(path):
                 big = read_at(stop, 56)
                 need(big[:4] == b"PK\x06\x06" and num(big[4:12]) == 44, odd)
                 count, size, start = num(big[32:40]), num(big[40:48]), num(big[48:56])
-        need(start + size == stop and size <= 64 << 20, odd)
+        need(start + size == stop and size <= 128 << 20, odd)
         directory = read_at(start, size)
     at, names = 0, set()
     while at < len(directory):
@@ -445,7 +469,8 @@ def check(a, out):
     with zipfile.ZipFile(a.bundle) as z:
         names = [i.filename for i in z.infolist()]
         need(len(names) == len(set(names)), "duplicate zip entries")
-        need(z.getinfo("bundle.cbor").file_size <= 64 << 20, "index too large")
+        order, names = names, set(names)
+        need(z.getinfo("bundle.cbor").file_size <= 128 << 20, "index too large")
         b = typed(decode(z.read("bundle.cbor")), (str, int, bytes, list, list, list, list, list, list, list))
         need(b[0] == "proof/v1/bundle" and b[1] == 1, "unknown bundle format")
         _, _, target, s_certs, s_records, files, s_revs, s_wits, renewals, proofs = b
@@ -482,7 +507,8 @@ def check(a, out):
         out["message"], out["total_files"] = message, count
 
         need(files, "no files disclosed")
-        need(len(certs) <= 1000 and len(records) <= 10_000 and len(files) <= 100_000 and len(proofs) <= 200_000,
+        need(len(certs) <= 1000 and len(records) <= 10_000 and len(files) <= 100_000 and len(proofs) <= 200_000
+             and len(s_revs) <= 1000 and len(s_wits) <= 1000 and len(renewals) <= 1000,
              "bundle limits")
         if a.extract:
             need(sum(f[0][1] for f in files if isinstance(f, list) and f and isinstance(f[0], list)
@@ -525,7 +551,7 @@ def check(a, out):
             listed.add(name)
             out["files"].append({"path": path, "size": size})
         allowed = re.compile(r"bundle\.cbor|SPEC\.md|verify\.py|headers\.txt|ots/[0-9a-fA-F]{64}\.bin(\.ots)?")
-        for n in names:
+        for n in order:
             need(n in listed or allowed.fullmatch(n), f"uncovered extra entry: {n!r}")
         if len(files) < count:
             out["notes"].append(f"partial disclosure: {len(files)} of {count} files")
@@ -565,6 +591,7 @@ def check(a, out):
             need(isinstance(r, bytes), "renewal")
             v = typed(decode(r), (str, int, bytes, list, int))
             need(v[0] == "proof/v1/renew" and v[1] == 1 and v[2] in records, "bad renewal")
+            need(len(v[3]) <= 1000, "renewal proof list too long")
             for x in v[3]:
                 h32(x)
             covers.append((sha(r), v[2]))
@@ -594,25 +621,27 @@ def check(a, out):
             else:
                 out["notes"].append(val)
 
-        def lower(dst, src):
-            changed = False
-            if src in times and (dst not in times or times[src] < times[dst]):
-                times[dst] = times[src]
-                changed = True
-            if src in pending and dst not in pending:
-                pending.add(dst)
-                changed = True
-            return changed
-
         for doc, head in covers:
-            lower(head, doc)
-        changed = True
-        while changed:
-            changed = False
-            for rid, r in records.items():
-                for p in r[1]:
+            if doc in times:
+                times[head] = min(times[doc], times.get(head, times[doc]))
+            if doc in pending:
+                pending.add(head)
+        # A version's proof also covers the versions before it. Earliest first, so that each
+        # version is reached only once.
+        for t, rid in sorted((times[r], r) for r in records if r in times):
+            todo = list(records[rid][1])
+            while todo:
+                p = todo.pop()
+                if p not in times or t < times[p]:
+                    times[p] = t
                     if p in records:
-                        changed |= lower(p, rid)
+                        todo += records[p][1]
+        todo = [r for r in records if r in pending]
+        while todo:
+            for p in records.get(todo.pop(), (None, []))[1]:
+                if p not in pending:
+                    pending.add(p)
+                    todo.append(p)
 
         out["witnesses"] = [{"identity": i, "proven_time": times.get(d)} for d, i in witnesses]
         proven, doubt = times.get(target), False
@@ -661,22 +690,29 @@ def main():
     p.add_argument("--min-difficulty", type=float, default=1e12)
     a = p.parse_args()
     a.header_map, a.tip, a.created = {}, 0, False
-    if a.headers:
-        with open(a.headers) as f:
-            for line in f:
-                parts = line.split()
-                if not parts or parts[0].startswith("#"):
-                    continue
-                if parts[0] == "tip":
-                    a.tip = max(a.tip, int(parts[1]))
-                else:
-                    raw = bytes.fromhex(parts[1])
-                    assert len(raw) == 80, "a header is 80 bytes"
-                    a.header_map[int(parts[0])] = raw
-                    a.tip = max(a.tip, int(parts[0]))
     out = {"verdict": "INVALID", "proven_time": None, "identity": None, "target": None, "message": "",
            "files": [], "total_files": 0, "witnesses": [], "problems": [], "notes": []}
     try:
+        if a.headers:
+            declared = None
+            with open(a.headers) as f:
+                for line in f:
+                    parts = line.split()
+                    if not parts or parts[0].startswith("#"):
+                        continue
+                    if parts[0] == "tip":
+                        t = int(parts[1])
+                        need(declared is None or declared == t, "conflicting tip lines")
+                        declared = t
+                    else:
+                        height = int(parts[0])
+                        need(height not in a.header_map, f"duplicate block height {height}")
+                        raw = bytes.fromhex(parts[1])
+                        need(len(raw) == 80, "a header is 80 bytes")
+                        a.header_map[height] = raw
+            max_height = max(a.header_map) if a.header_map else 0
+            need(declared is None or declared == max_height, "tip line does not match the headers present")
+            a.tip = max_height
         out["verdict"] = check(a, out)
     except Exception as e:  # any failure at all means "not valid"
         out["problems"].append(f"{type(e).__name__}: {e}")

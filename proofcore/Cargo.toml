@@ -1,6 +1,6 @@
 [package]
 name = "proofcore"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first proof that files existed, unchanged, by a date"
 authors = ["Taha-Kelley"]
 license = "Apache-2.0"

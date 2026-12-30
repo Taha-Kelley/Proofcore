@@ -49,7 +49,7 @@ Enter the passphrase to unlock the vault, or choose **Verify a bundle without un
 
 ### Restore
 
-Choose an encrypted backup file, enter the 24 recovery words and a new passphrase. Restoring into a state that already has a vault requires the vault to be locked and an explicit confirmation; the old vault folder is kept aside as `vault.previous-<timestamp>`. The restored identity keeps the same fingerprint but gets a new device id; projects and versions are preserved.
+Choose an encrypted backup file, enter the 24 recovery words and a new passphrase. Restoring into a state that already has a vault requires the vault to be locked and an explicit confirmation; the old vault folder is kept aside as `vault.previous-<timestamp>`. The restored identity keeps the same fingerprint but gets a new device id; projects and versions are preserved. If a restore is interrupted or fails, no vault is published; an unfinished draft folder can simply be retried with the same backup without choosing to replace an existing vault.
 
 ### Projects
 
@@ -106,7 +106,8 @@ Only a green **Verified** means every check passed. Problems and Notes are alway
 ### Security
 
 - **Identity** — fingerprint with copy button and QR code, device ID, and the vault folder path.
-- **Encrypted backup** — save a backup file encrypted with your 24 recovery words. Keep it separate from the device.
+- **Encrypted backup** — save a backup file encrypted with your 24 recovery words. Keep it separate from the device. If some stored item cannot be read, the app says **Backup incomplete**, lists the affected items and still writes everything readable; treat that backup as incomplete and keep the original vault.
+- **Vault health** — **Check stored data** reads every stored record, proof, certificate and file copy and reports damaged or missing items by name; the rest of the vault stays usable. It does not detect a clean rollback to an older copy of the vault.
 - **Devices** — every device certified for this identity. **Revoke…** requires the 24 words and saves a revocation file to send to verifiers; the device stops signing new versions once a verifier has the revocation file.
 - **Timestamp calendars and block explorers** — add or remove OpenTimestamps calendars (at least 1) and Esplora-style block explorers (at least 2), plus the optional RFC 3161 TSA address. Addresses must start with `https://`; plain `http://` is accepted only for `localhost` or `127.0.0.1`. Up to 16 addresses per list. **Save addresses** validates and persists the settings.
 
@@ -157,8 +158,9 @@ Commands (run `proof <command> --help` for every flag):
 | `proof revoke` | Revoke a device (needs the recovery words) |
 | `proof revocations` | Write revocation files with the timestamps they have by now |
 | `proof renew` | Commit to current evidence so it can be timestamped again |
-| `proof backup` | Write an encrypted backup |
-| `proof restore` | Restore a backup into `--vault` (needs the recovery words) |
+| `proof backup` | Write an encrypted backup; reports items that could not be read |
+| `proof restore` | Restore a backup into `--vault` (needs the recovery words); an interrupted restore can be retried |
+| `proof check` | Read stored objects (and with `--files` every encrypted file copy) and report damage |
 
 `proof verify` options (verified with `proof verify --help`):
 
@@ -191,6 +193,7 @@ macOS:    ~/Library/Application Support/org.proofcore.app/
   vault/
     vault.cbor        KDF header (Argon2id salt and parameters, wrapped data key)
     lock              single-instance lock
+    unfinished        present only while a create or restore is in progress
     device            encrypted device signing key
     meta              encrypted identity metadata and network state
     blobs/            encrypted file contents
@@ -217,7 +220,7 @@ The CLI stores the same structure under `./vault` or the folder given with `--va
 - No accounts, telemetry, ads or remote scripts/fonts. Inter is bundled. The content security policy blocks remote connections except Tauri IPC.
 - Exported bundles are unencrypted. Use partial export to share only the needed files, and remember the bundle still lists messages from earlier and later versions.
 - Never run the `verify.py` copy inside a bundle from an untrusted person; use your own copy from this repository.
-- `headers.txt` must come from a source the verifier trusts. A bundle's headers cannot prove themselves.
+- `headers.txt` must come from a source the verifier trusts. A bundle's headers cannot prove themselves. The optional `tip N` line must equal the highest header present; duplicate heights and conflicting tips are refused; confirmations are counted only from headers linked by `prev_hash`; a header more than 7200 seconds ahead of the verifier's clock is rejected. The default `1e12` difficulty floor is still much lower than Bitcoin's 2026 difficulty and full consensus validation is not implemented; see the audit notes.
 - Android sets `FLAG_SECURE`, so screenshots, screen recording and the recents preview are blocked. The vault is stored in the app's private data directory; extraction goes to `verified/` there.
 
 ## Troubleshooting
@@ -231,5 +234,8 @@ The CLI stores the same structure under `./vault` or the folder given with `--va
 | "At least two block explorers are required." / "At least one OpenTimestamps calendar is required." | Too few addresses in Security | Add the required addresses and press **Save addresses** |
 | "address must start with https:// (plain http is only allowed for localhost)" | An address uses `http://` on a non-loopback host | Use `https://` or a local node on `localhost` / `127.0.0.1` |
 | "the vault is open in another process" | Another app or CLI process holds the vault lock | Close the other process and retry |
+| **Backup incomplete** or `proof backup` lists items | Some stored objects or encrypted file copies are damaged or missing | Run **Check stored data** / `proof check --files`, restore from an earlier good backup if available, and keep the damaged vault for inspection |
+| Verification rejects `headers.txt` or shows `PENDING` unexpectedly | Spoofed `tip`, duplicate height, broken `prev_hash` link, wrong header timestamp, or too few linked headers | Use a header file from your own node/archive with contiguous linked headers 1000..1000+N and a matching `tip` line; confirmations count only linked headers |
+| Vault check reports damage | One or more vault objects or file copies cannot be decrypted or read | The report names each item; export/verify unaffected versions and restore from backup when needed |
 | Android header buttons are under the status bar | The generated `MainActivity.kt` was overwritten by `tauri android init` | Copy `gui/src-tauri/android/MainActivity.kt` into the generated project and rebuild (see [ANDROID.md](ANDROID.md)) |
 | The passphrase is lost | There is no password reset | Restore from an encrypted backup with the 24 recovery words; without the words the identity cannot be recovered |

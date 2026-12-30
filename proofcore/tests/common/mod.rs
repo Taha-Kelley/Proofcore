@@ -15,9 +15,10 @@ use std::process::Command;
 pub const PASS: &str = "a long test passphrase";
 pub const CAL: &str = "https://t.calendar.opentimestamps.org";
 
-pub fn mine(merkle_root: &[u8], time: u64) -> Header {
+fn mine_from(prev_hash: [u8; 32], merkle_root: &[u8], time: u64) -> Header {
     let mut h = [0u8; 80];
     h[0] = 2;
+    h[4..36].copy_from_slice(&prev_hash);
     h[36..68].copy_from_slice(merkle_root);
     h[68..72].copy_from_slice(&(time as u32).to_le_bytes());
     h[72..76].copy_from_slice(&0x207f_ffffu32.to_le_bytes());
@@ -31,6 +32,14 @@ pub fn mine(merkle_root: &[u8], time: u64) -> Header {
     unreachable!()
 }
 
+pub fn mine(merkle_root: &[u8], time: u64) -> Header {
+    mine_from([0; 32], merkle_root, time)
+}
+
+pub fn mine_after(prev: &Header, merkle_root: &[u8], time: u64) -> Header {
+    mine_from(prev.hash(), merkle_root, time)
+}
+
 pub struct FakeNet {
     pub time: Cell<u64>,
     pub next_height: Cell<u64>,
@@ -42,9 +51,18 @@ impl FakeNet {
         Self { time: Cell::new(time), next_height: Cell::new(1000), headers: Default::default() }
     }
     pub fn headers_text(&self, confirmations: u64) -> String {
-        let tip = self.next_height.get() - 1 + confirmations - 1;
+        let mut map = self.headers.borrow().clone();
+        let max = map.keys().next_back().copied().unwrap_or(0);
+        let tip = if map.is_empty() { 0 } else { max + confirmations.saturating_sub(1) };
+        let mut prev = map.values().next_back().copied();
+        for h in (max + 1)..=tip {
+            let p = prev.expect("a header to build on");
+            let next = mine_after(&p, &[0; 32], p.time() + 1);
+            map.insert(h, next);
+            prev = Some(next);
+        }
         let mut s = format!("tip {tip}\n");
-        for (h, header) in self.headers.borrow().iter() {
+        for (h, header) in map.iter() {
             s += &format!("{h} {}\n", hex::encode(header.0));
         }
         s
@@ -79,7 +97,8 @@ impl Http for FakeNet {
         let height = self.next_height.get();
         self.next_height.set(height + 1);
         let root = Sha256::digest([msg.as_slice(), &[9; 4]].concat());
-        self.headers.borrow_mut().insert(height, mine(&root, self.time.get()));
+        let prev = self.headers.borrow().values().next_back().map(|h| h.hash()).unwrap_or([0; 32]);
+        self.headers.borrow_mut().insert(height, mine_from(prev, &root, self.time.get()));
         Ok(ser(step(Op::Append(vec![9; 4]), step(Op::Sha256, att(Attestation::Bitcoin(height))))))
     }
 }

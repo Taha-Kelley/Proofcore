@@ -5,6 +5,7 @@ use proofcore::anchors::bitcoin::{Explorers, HeaderSource, TrustedHeaders, DEFAU
 use proofcore::anchors::{ots, tsa, UreqHttp};
 use proofcore::vault::{now, Input, Vault, MIN_PASSPHRASE};
 use proofcore::verify::{verify, Policy, Verdict};
+use proofcore::files::write_new;
 use proofcore::{backup, Error, Result};
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Write};
@@ -121,10 +122,13 @@ enum Cmd {
     Renew {
         head: String,
     },
+    /// Write an encrypted backup
     Backup {
         #[arg(short, long)]
         out: PathBuf,
     },
+    /// Read everything in the vault and report what is damaged
+    Check,
     /// Restore a backup into --vault (needs the recovery words)
     Restore {
         file: PathBuf,
@@ -152,16 +156,24 @@ fn words() -> Result<String> {
     secret("PROOF_WORDS", "24 recovery words")
 }
 
-/// Collect regular files. Symbolic links are refused rather than silently skipped.
-fn collect(path: &Path, name: String, out: &mut Vec<Input>) -> Result<()> {
+/// Collect regular files. Symbolic links are refused rather than silently skipped. Vault
+/// folders are left out: they hold keys, and a bundle is not encrypted.
+fn collect(path: &Path, name: String, vault: &Path, out: &mut Vec<Input>) -> Result<()> {
     let meta = std::fs::symlink_metadata(path)?;
+    if meta.is_dir()
+        && (std::fs::canonicalize(path).is_ok_and(|p| p == vault)
+            || (path.join("vault.cbor").is_file() && path.join("meta").is_file()))
+    {
+        eprintln!("note: left out the vault folder {}", path.display());
+        return Ok(());
+    }
     if meta.is_file() {
         out.push(Input::file(name, path.to_owned()));
     } else if meta.is_dir() {
         for e in std::fs::read_dir(path)? {
             let e = e?;
             let child = e.file_name().into_string().map_err(|_| Error::Input("file name is not UTF-8".into()))?;
-            collect(&e.path(), format!("{name}/{child}"), out)?;
+            collect(&e.path(), format!("{name}/{child}"), vault, out)?;
         }
     } else {
         return Err(Error::Input(format!("{} is a link or special file", path.display())));
@@ -174,8 +186,14 @@ fn explorers(urls: Vec<String>) -> Explorers {
     Explorers { http: Box::new(UreqHttp::default()), urls }
 }
 
-fn new_file(path: &Path) -> Result<BufWriter<File>> {
-    Ok(BufWriter::new(File::options().write(true).create_new(true).open(path)?))
+/// Buffer `fill`'s output into a new file that is either complete or absent.
+fn write_file<T>(path: &Path, fill: impl FnOnce(&mut BufWriter<&mut File>) -> Result<T>) -> Result<T> {
+    write_new(path, |file| {
+        let mut w = BufWriter::new(file);
+        let value = fill(&mut w)?;
+        w.flush()?;
+        Ok(value)
+    })
 }
 
 fn run(cli: Cli) -> Result<u8> {
@@ -221,6 +239,7 @@ fn run(cli: Cli) -> Result<u8> {
         }
         cmd => {
             let mut v = Vault::open(&cli.vault, &passphrase()?)?;
+            let mut code = 0;
             match cmd {
                 Cmd::Info => println!(
                     "fingerprint: {}\ndevice:      {}\nnetwork:     {:?}",
@@ -230,13 +249,14 @@ fn run(cli: Cli) -> Result<u8> {
                 ),
                 Cmd::Register { project, message, paths } => {
                     let mut inputs = Vec::new();
+                    let vault_dir = std::fs::canonicalize(&cli.vault)?;
                     for p in &paths {
                         let name = std::fs::canonicalize(p)?
                             .file_name()
                             .and_then(|n| n.to_str())
                             .ok_or_else(|| Error::Input("file name".into()))?
                             .to_owned();
-                        collect(p, name, &mut inputs)?;
+                        collect(p, name, &vault_dir, &mut inputs)?;
                     }
                     println!("{}", v.register(&project, inputs, &message)?);
                 }
@@ -244,10 +264,27 @@ fn run(cli: Cli) -> Result<u8> {
                     "{}",
                     serde_json::to_string_pretty(&v.devices()?).map_err(|_| Error::Format("json".into()))?
                 ),
-                Cmd::List => println!(
-                    "{}",
-                    serde_json::to_string_pretty(&v.projects()?).map_err(|_| Error::Format("json".into()))?
-                ),
+                Cmd::List => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&v.projects()?).map_err(|_| Error::Format("json".into()))?
+                    );
+                    let damaged = v.check(false)?.len();
+                    if damaged > 0 {
+                        eprintln!("warning: {damaged} problem(s) in the vault; run `proof check`");
+                    }
+                }
+                Cmd::Check => {
+                    let found = v.check(true)?;
+                    for problem in &found {
+                        println!("{problem}");
+                    }
+                    if found.is_empty() {
+                        println!("everything in the vault is intact");
+                    } else {
+                        code = 1;
+                    }
+                }
                 Cmd::Network { explorer } => {
                     let times = explorers(explorer).newest_block_times();
                     println!("{} sources answered; state: {:?}", times.len(), v.update_network(&times, now())?);
@@ -265,14 +302,15 @@ fn run(cli: Cli) -> Result<u8> {
                 }
                 Cmd::Tsa { id, url } => v.add_tsa(&http, &url, &id)?,
                 Cmd::Export { head, out, only } => {
-                    let mut w = new_file(&out)?;
-                    v.export(&head, (!only.is_empty()).then_some(&only), &mut w)?;
-                    w.flush()?;
+                    write_file(&out, |w| v.export(&head, (!only.is_empty()).then_some(&only), w))?;
                     eprintln!("note: the bundle contains your files unencrypted");
                 }
-                Cmd::Witness { head, out } => new_file(&out)?.write_all(&v.witness(&head)?)?,
+                Cmd::Witness { head, out } => write_file(&out, |w| Ok(w.write_all(&v.witness(&head)?)?))?,
                 Cmd::AddWitness { file } => println!("witness {}", v.add_witness(&std::fs::read(file)?)?),
-                Cmd::Revoke { cert_id, out } => new_file(&out)?.write_all(&v.revoke(&words()?, &cert_id)?)?,
+                Cmd::Revoke { cert_id, out } => {
+                    let words = words()?;
+                    write_file(&out, |w| Ok(w.write_all(&v.revoke(&words, &cert_id)?)?))?
+                }
                 Cmd::Revocations { out_dir } => {
                     std::fs::create_dir_all(&out_dir)?;
                     for (i, f) in v.revocation_files()?.iter().enumerate() {
@@ -281,12 +319,18 @@ fn run(cli: Cli) -> Result<u8> {
                 }
                 Cmd::Renew { head } => println!("{}", v.renew(&head)?),
                 Cmd::Backup { out } => {
-                    let mut w = new_file(&out)?;
-                    backup::create(&v, &mut w)?;
-                    w.flush()?;
+                    let missing = write_file(&out, |w| backup::create(&v, w))?;
+                    for problem in &missing {
+                        eprintln!("warning: {problem}");
+                    }
+                    if !missing.is_empty() {
+                        eprintln!("warning: the backup is INCOMPLETE; everything else is in it");
+                        code = 1;
+                    }
                 }
                 Cmd::Init | Cmd::Restore { .. } | Cmd::Verify { .. } => unreachable!("handled above"),
             }
+            return Ok(code);
         }
     }
     Ok(0)

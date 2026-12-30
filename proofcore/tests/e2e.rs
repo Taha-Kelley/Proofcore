@@ -1,6 +1,6 @@
 mod common;
 use common::*;
-use proofcore::anchors::bitcoin::TrustedHeaders;
+use proofcore::anchors::bitcoin::{TrustedHeaders, MAX_FUTURE_SECONDS};
 use proofcore::network::NetworkState;
 use proofcore::vault::{now, Input, Vault};
 use proofcore::verify::{verify, Policy, Verdict};
@@ -52,8 +52,40 @@ fn doubt_is_never_valid() {
     assert_eq!(run(&Policy { headers: Some(&few), ..base() }), Verdict::Pending);
     // A source whose block at that height is different.
     let h = *s.net.headers.borrow().keys().next().unwrap();
-    let lie = TrustedHeaders::parse(&format!("tip 9999\n{h} {}", hex::encode(mine(&[3; 32], T).0))).unwrap();
+    let lie = TrustedHeaders::parse(&format!("{h} {}", hex::encode(mine(&[3; 32], T).0))).unwrap();
     assert_eq!(run(&Policy { headers: Some(&lie), ..base() }), Verdict::Invalid);
+}
+
+#[test]
+fn headers_must_be_linked_and_tip_must_match() {
+    let s = anchored(T);
+    let b = export(&s.vault, &s.head);
+    let h = *s.net.headers.borrow().get(&1000).unwrap();
+    let hhex = hex::encode(h.0);
+    let run = |text: &str| {
+        let src = TrustedHeaders::parse(text).unwrap();
+        let p = Policy { fingerprint: Some(fp(&s.vault)), headers: Some(&src), min_difficulty: 0.0, ..Default::default() };
+        verify(Cursor::new(&b), &p, None).verdict
+    };
+    // A self-declared tip above the headers present is refused, and duplicate heights too.
+    assert!(TrustedHeaders::parse(&format!("tip 1009\n1000 {hhex}\n")).is_err());
+    assert!(TrustedHeaders::parse(&format!("1000 {hhex}\n1000 {hhex}\n")).is_err());
+    assert_eq!(run(&format!("1000 {hhex}\n")), Verdict::Pending);
+    // Five linked headers give five confirmations; one more gives six.
+    let mut text = format!("1000 {hhex}\n");
+    let mut prev = h;
+    for height in 1001..=1004 {
+        let next = mine_after(&prev, &[0; 32], prev.time() + 1);
+        text += &format!("{height} {}\n", hex::encode(next.0));
+        prev = next;
+    }
+    assert_eq!(run(&text), Verdict::Pending);
+    let next = mine_after(&prev, &[0; 32], prev.time() + 1);
+    text += &format!("1005 {}\n", hex::encode(next.0));
+    assert_eq!(run(&text), Verdict::Valid);
+    // A header timestamp far in the future is not accepted.
+    let future = mine(h.merkle_root(), now() + MAX_FUTURE_SECONDS + 1);
+    assert_eq!(run(&format!("1000 {}\n", hex::encode(future.0))), Verdict::Unverifiable);
 }
 
 /// Flip two bits in every byte of the signed index: no change may alter what is VALID.
@@ -177,7 +209,7 @@ fn later_timestamp_covers_earlier_versions_and_states_are_reported() {
 
 #[test]
 fn revocation_cuts_off_later_signatures_only() {
-    for (time, expected) in [(now() - 10_000, Verdict::Valid), (now() + 10_000, Verdict::Invalid)] {
+    for (time, expected) in [(now() - 10_000, Verdict::Valid), (now() + 7_000, Verdict::Invalid)] {
         let s = anchored(time);
         let file = s.vault.revoke(&s.words, &s.vault.device_cert_id().unwrap()).unwrap();
         let src = s.net.source();
@@ -288,7 +320,7 @@ fn storage_rejects_bad_input_and_wrong_secrets() {
     let dir = tmp.path().join("v");
     assert!(Vault::create(&dir, "short").is_err());
     let (mut v, _) = Vault::create(&dir, PASS).unwrap();
-    for bad in ["../x", "/etc/passwd", "a//b", "a/./b", "c:\\x", "", "a\nb"] {
+    for bad in ["../x", "/etc/passwd", "a//b", "a/./b", "c:\\x", "", "a\nb", "CON", "NUL.txt", "a.", "a ", "com1"] {
         assert!(v.register("p", vec![Input::reader(bad, Cursor::new(vec![1]))], "").is_err(), "{bad:?}");
     }
     let two = |a: &str, b: &str| inputs(&[]).into_iter().chain([a, b].map(|n| Input::reader(n, Cursor::new(vec![1])))).collect();

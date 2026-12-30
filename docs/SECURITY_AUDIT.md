@@ -1,6 +1,21 @@
 # ProofCore — time-forgery security audit (540 attacks)
 
-**Date:** 2026-12-30 · **Targets:** `proofcore` (Rust verifier) and `verify.py` (Python verifier) · **Method:** 540 real time-forgery attack scenarios were generated and compared across both verifiers; the `proofcore` core was **not modified** — only this report and proposed fixes were produced.
+**Date:** 2026-12-30 · **Targets:** `proofcore` (Rust verifier) and `verify.py` (Python verifier) · **Method:** 540 real time-forgery attack scenarios were generated and compared across both verifiers at version 0.1.0; the core was not modified during the audit — this report and proposed fixes were produced first, and the targeted fixes below landed in version 0.2.0.
+
+> **0.2.0 remediation status (2026-12-30):** the 540-case results and `gui/audit/results.*` in this repository are the **0.1.0 baseline**; the local differential harness was not rerun for 0.2.0. ProofCore 0.2.0 applies targeted fixes for F1, F3, F4 (strict limits and documented semantics), F5 and F8, plus partial mitigations for F2, with regression tests in `proofcore/tests/`. F6, F7, F9 and F10 remain open or accepted as described below. F2 is **not closed**: median-time-past, cumulative work, retargeting, chain selection, a chain-derived difficulty floor and independent explorer trust are still missing.
+>
+> | ID | 0.2.0 status | What changed / what remains |
+> | --- | --- | --- |
+> | F1 | Fixed | `tip` is only a consistency check and must equal the highest header present; confirmations are counted from contiguous `prev_hash`-linked headers in both verifiers. Spoofed tips and duplicate heights are refused. Golden and test fixtures now contain linked header chains. Tests: `headers_must_be_linked_and_tip_must_match`, `header_files_reject_spoofed_tips_and_count_only_linked_headers`. |
+> | F2 | Partially mitigated | Header timestamps more than 7200 s ahead of the verifier's clock are rejected; explorer headers must hash to the block hash returned for that height; confirmations require linked headers. Still missing: median-time-past, cumulative work, retargeting, chain selection, a chain-derived difficulty floor (default stays `1e12`, about two orders of magnitude below 2026 Bitcoin difficulty) and a trust model that does not accept 2 of 3 configurable explorers. Treat F2 as open. |
+> | F3 | Fixed | Windows reserved device names (case-insensitive, with or without an extension) and components ending in a dot or space are rejected in `normalize_path` and Python `safe_path`. Tests cover `CON`, `NUL.txt`, `a.`, `a `, `com1`, `LPT9.log`. Extraction still relies on `create_new` and refuses an existing target; case-insensitive collisions are refused at extraction rather than before verification. |
+> | F4 | Addressed by limits and SPEC clarification | Renewal `proof_hashes` are limited to 1000 entries and must be 32-byte hashes in Rust and Python. Membership in the current bundle is not required because proof bytes legitimately change when a pending proof is upgraded or a proof is pruned; `SPEC.md` now states that the list is an informational record of proofs at renewal time. Case 454 remains accepted by design; it has no effect on proven time. |
+> | F5 | Fixed | Duplicate header heights and conflicting `tip` lines are explicit parse errors in both verifiers. |
+> | F6 | Open | Rust/Python differences on malformed RFC 3161 tokens (trailing DER bytes, certificate tampering classification, unsupported digest OID classification) are unchanged. |
+> | F7 | Open | RFC 3161 revocation is still not checked and `genTime` has no bound relative to the verifier's clock. |
+> | F8 | Fixed | `Bundle::decode` and `verify.py` cap revocations, witnesses and renewals at 1000 each; regression test `bundle_document_lists_have_hard_caps`. |
+> | F9 | Open (design) | Revocation is still checked only for the target certificate, per SPEC. |
+> | F10 | Accepted (design) | Proofs remain unsigned external evidence; no proven time can be changed through unsigned fields. |
 
 - **540 attacks executed** in 7 categories; every case was run through the Rust `verify()` and the Python `verify.py` (except explorer-mock cases and parse-only paths) and compared.
 - **Overall result:** 474 attacks were fully rejected, 3 were rejected by the header parser before verification, 38 changed only unsigned/metadata fields and did not change the proven time (`BENIGN`), 15 were accepted only when `min_difficulty` was lowered or zero (`POLICY-VALID`), **3 attacks reached `VALID` under the default policy (real bug F1)**, and **7 differences between the two verifiers (`DIFF`)** were observed.
@@ -87,7 +102,7 @@ Full details of all findings:
 - **Witness/renewal/revocation:** incompatible certificate, wrong signature, missing field/wrong type and unknown head → INVALID; revocation boundaries behaved exactly per `CLOCK_MARGIN=7200` (T+7201 → VALID, T+7200 with proof at T → INVALID, T+3600 → UNVERIFIABLE, T-3600 → INVALID); external revocation files with/without proofs and corrupt files were handled correctly; a proof on a revocation did not change the target's time.
 - **RFC 3161:** 60 attacks including truncation, append/prepend, changing `genTime` digits, wrong digest, unknown/empty root, a different CA signature, and forged signature/certificate bytes produced no forged time; 11 changes in unsigned fields kept the same time.
 
-## Proposed fixes in priority order (core left unchanged)
+## Proposed fixes in priority order (0.1.0 audit; see 0.2.0 status above)
 
 1. **F1:** remove trust in the `tip` line; count confirmations from existing contiguous headers.
 2. **F2:** validate the header chain and consensus time; use a chain/checkpoint-based difficulty threshold; match explorer block hashes to headers.

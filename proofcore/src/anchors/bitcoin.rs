@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 /// Far below present mainnet difficulty, far above anything cheap to forge.
 pub const DEFAULT_MIN_DIFFICULTY: f64 = 1e12;
 pub const DEFAULT_MIN_CONFIRMATIONS: u64 = 6;
+/// A header timestamp further ahead of the verifier's clock is not accepted.
+pub const MAX_FUTURE_SECONDS: u64 = 7200;
 
 pub const DEFAULT_EXPLORERS: [&str; 3] = [
     "https://blockstream.info/api",
@@ -25,6 +27,20 @@ impl Header {
     }
     pub fn merkle_root(&self) -> &[u8] {
         &self.0[36..68]
+    }
+    /// The previous block hash as stored in the header (internal byte order).
+    pub fn prev_hash(&self) -> &[u8] {
+        &self.0[4..36]
+    }
+    /// Double-SHA256 of this header in internal byte order, as the next header stores it.
+    pub fn hash(&self) -> [u8; 32] {
+        Sha256::digest(Sha256::digest(self.0)).into()
+    }
+    /// Block hash in the usual display order (reversed hex).
+    pub fn hash_hex(&self) -> String {
+        let mut h = self.hash();
+        h.reverse();
+        hex::encode(h)
     }
     fn le32(&self, at: usize) -> u32 {
         u32::from_le_bytes([self.0[at], self.0[at + 1], self.0[at + 2], self.0[at + 3]])
@@ -57,7 +73,7 @@ impl Header {
 
     /// Double-SHA256 of the header is at or below its own target.
     pub fn has_valid_work(&self) -> bool {
-        let mut h: [u8; 32] = Sha256::digest(Sha256::digest(self.0)).into();
+        let mut h = self.hash();
         h.reverse();
         self.target().is_some_and(|t| h <= t)
     }
@@ -66,27 +82,44 @@ impl Header {
 pub trait HeaderSource {
     fn header(&self, height: u64) -> Result<Header>;
     fn tip_height(&self) -> Result<u64>;
+    /// Confirmations for a block, checking the header chain where the source allows it.
+    fn confirmations(&self, height: u64, tip: u64) -> u64 {
+        tip.saturating_add(1).saturating_sub(height)
+    }
 }
 
 /// Headers the verifier obtained themselves (own node, archive): `tip N` and `height hex`.
+/// The tip line is only a consistency check: confirmations are counted from linked headers.
 #[derive(Default)]
 pub struct TrustedHeaders {
     map: BTreeMap<u64, Header>,
-    tip: u64,
 }
 
 impl TrustedHeaders {
     pub fn parse(text: &str) -> Result<Self> {
         let mut s = Self::default();
+        let mut declared_tip: Option<u64> = None;
         for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
             let (a, b) = line.split_once(' ').ok_or_else(|| bad("headers file line"))?;
             if a == "tip" {
-                s.tip = s.tip.max(b.trim().parse().map_err(|_| bad("tip height"))?);
+                let t: u64 = b.trim().parse().map_err(|_| bad("tip height"))?;
+                if declared_tip.is_some_and(|old| old != t) {
+                    return Err(bad("conflicting tip lines"));
+                }
+                declared_tip = Some(t);
             } else {
                 let h: u64 = a.parse().map_err(|_| bad("block height"))?;
+                if s.map.contains_key(&h) {
+                    return Err(bad(format!("duplicate block height {h}")));
+                }
                 s.map.insert(h, Header::from_hex(b)?);
-                s.tip = s.tip.max(h);
             }
+        }
+        let max = s.map.keys().next_back().copied().unwrap_or(0);
+        if let Some(t) = declared_tip
+            && t != max
+        {
+            return Err(bad("tip line does not match the headers present"));
         }
         Ok(s)
     }
@@ -97,7 +130,21 @@ impl HeaderSource for TrustedHeaders {
         self.map.get(&height).copied().ok_or_else(|| Error::NotFound(format!("header {height}")))
     }
     fn tip_height(&self) -> Result<u64> {
-        Ok(self.tip)
+        Ok(self.map.keys().next_back().copied().unwrap_or(0))
+    }
+    fn confirmations(&self, height: u64, _tip: u64) -> u64 {
+        let Some(mut prev) = self.map.get(&height).copied() else { return 0 };
+        let mut count = 1u64;
+        let mut h = height;
+        while let Some(next) = self.map.get(&(h + 1)).copied() {
+            if next.prev_hash() != prev.hash() {
+                break;
+            }
+            count += 1;
+            prev = next;
+            h += 1;
+        }
+        count
     }
 }
 
@@ -118,7 +165,11 @@ impl Explorers {
         if hash.len() != 64 || !hash.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(bad("explorer block hash"));
         }
-        Header::from_hex(&self.text(format!("{base}/block/{hash}/header"))?)
+        let header = Header::from_hex(&self.text(format!("{base}/block/{hash}/header"))?)?;
+        if !header.hash_hex().eq_ignore_ascii_case(hash) {
+            return Err(bad("explorer returned a header that does not match the block hash"));
+        }
+        Ok(header)
     }
     fn tip_of(&self, base: &str) -> Result<u64> {
         self.text(format!("{base}/blocks/tip/height"))?.trim().parse().map_err(|_| bad("tip height"))

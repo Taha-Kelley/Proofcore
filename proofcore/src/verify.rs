@@ -1,7 +1,9 @@
 //! Bundle verification. The verifier supplies every trust root: the owner's fingerprint,
 //! block headers and timestamp-authority certificates. Nothing in a bundle is trusted.
 //! Any doubt yields something other than `Valid`.
-use crate::anchors::bitcoin::{HeaderSource, DEFAULT_MIN_CONFIRMATIONS, DEFAULT_MIN_DIFFICULTY};
+use crate::anchors::bitcoin::{
+    HeaderSource, DEFAULT_MIN_CONFIRMATIONS, DEFAULT_MIN_DIFFICULTY, MAX_FUTURE_SECONDS,
+};
 use crate::anchors::{ots, tsa, Proof};
 use crate::bundle::{self, Bundle, MAX_INDEX, VERIFY_PY};
 use crate::cbor;
@@ -15,6 +17,7 @@ use sha3::Sha3_256;
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, Write};
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "UPPERCASE")]
@@ -60,10 +63,16 @@ pub struct Policy<'a> {
     pub tsa_roots: Vec<Vec<u8>>,
     pub min_difficulty: f64,
     pub min_confirmations: u64,
+    /// The verifier's clock in Unix seconds; headers further ahead are rejected.
+    pub now: u64,
     /// Revocation files received directly from the owner.
     pub revocations: Vec<Vec<u8>>,
     /// Largest total size that will be written to disk when extracting.
     pub max_extract_bytes: u64,
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 impl Default for Policy<'_> {
@@ -74,6 +83,7 @@ impl Default for Policy<'_> {
             tsa_roots: Vec::new(),
             min_difficulty: DEFAULT_MIN_DIFFICULTY,
             min_confirmations: DEFAULT_MIN_CONFIRMATIONS,
+            now: unix_now(),
             revocations: Vec::new(),
             max_extract_bytes: 8 << 30,
         }
@@ -131,7 +141,9 @@ fn eval_ots(p: &Proof, target: &Hash, policy: &Policy) -> Eval {
         }
         if !header.has_valid_work() || header.difficulty() < policy.min_difficulty {
             missing = Some(format!("block {height} lacks the required proof of work"));
-        } else if tip.saturating_add(1).saturating_sub(height) < policy.min_confirmations {
+        } else if header.time() > policy.now.saturating_add(MAX_FUTURE_SECONDS) {
+            missing = Some(format!("block {height} timestamp is too far in the future"));
+        } else if source.confirmations(height, tip) < policy.min_confirmations {
             pending = true;
         } else if best.as_ref().is_none_or(|(t, _)| header.time() < *t) {
             best = Some((header.time(), format!("Bitcoin block {height} (block time, about ±2h)")));
@@ -385,20 +397,25 @@ fn run<R: Read + Seek>(input: R, policy: &Policy, extract: Option<&Path>, out: &
             pending.insert(*head);
         }
     }
-    loop {
-        let mut changed = false;
-        for (id, r) in &records {
-            for p in &r.parents {
-                if let Some(t) = times.get(id).cloned() {
-                    changed |= lower(&mut times, *p, t);
-                }
-                if pending.contains(id) {
-                    changed |= pending.insert(*p);
-                }
+    // A version's proof also covers the versions before it. Earliest first, so that each
+    // version is reached only once.
+    let mut dated: Vec<(u64, Hash)> = records.keys().filter_map(|id| times.get(id).map(|t| (t.0, *id))).collect();
+    dated.sort_unstable();
+    for (_, id) in dated {
+        let Some(t) = times.get(&id).cloned() else { continue };
+        let mut todo = records[&id].parents.clone();
+        while let Some(p) = todo.pop() {
+            if lower(&mut times, p, t.clone()) {
+                todo.extend(records.get(&p).into_iter().flat_map(|r| &r.parents));
             }
         }
-        if !changed {
-            break;
+    }
+    let mut todo: Vec<Hash> = records.keys().filter(|id| pending.contains(*id)).copied().collect();
+    while let Some(id) = todo.pop() {
+        for p in records.get(&id).into_iter().flat_map(|r| &r.parents) {
+            if pending.insert(*p) {
+                todo.push(*p);
+            }
         }
     }
 

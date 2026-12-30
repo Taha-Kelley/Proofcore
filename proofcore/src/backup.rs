@@ -6,7 +6,8 @@ use crate::crypto::{DeviceSigner, PublicKeys};
 use crate::error::{bad, Error, Result};
 use crate::model::Signed;
 use crate::seal::{OpenReader, SealWriter};
-use crate::vault::{id_from_hex, identity, projects_from, projects_value, Vault};
+use crate::vault::{id_from_hex, identity, projects_from, projects_value, Draft, Vault};
+use std::collections::HashSet;
 use std::io::{Read, Write};
 use std::path::Path;
 
@@ -28,7 +29,10 @@ fn entry<W: Write>(w: &mut W, name: &str, data: &mut dyn Read) -> Result<()> {
     }
 }
 
-pub fn create(vault: &Vault, out: impl Write) -> Result<()> {
+/// Write everything that can still be read. The returned list describes what could not be:
+/// when it is not empty, the backup is incomplete.
+pub fn create(vault: &Vault, out: impl Write) -> Result<Vec<String>> {
+    let mut missing = vault.check(false)?;
     let mut out = out;
     out.write_all(MAGIC)?;
     let mut w = SealWriter::new(vault.backup_key(), "backup", out)?;
@@ -36,22 +40,33 @@ pub fn create(vault: &Vault, out: impl Write) -> Result<()> {
     let id = cbor::encode(&Value::A(vec![bytes(&m.p256), bytes(&m.mldsa)]));
     entry(&mut w, "identity", &mut &id[..])?;
     entry(&mut w, "projects", &mut &cbor::encode(&projects_value(vault.projects_raw()))[..])?;
-    let headers = vault.headers_text()?;
+    let headers = vault.headers_text().unwrap_or_default();
     entry(&mut w, "headers", &mut headers.as_bytes())?;
+    // Each file once, however many versions hold it.
+    let mut seen = HashSet::new();
     for head in vault.ids("records")? {
-        for f in vault.manifest(&head)? {
-            entry(&mut w, &format!("blobs/{}", hex::encode(f.sha256)), &mut vault.open_blob(&f.sha256)?)?;
+        for f in vault.manifest(&head).unwrap_or_default() {
+            if !seen.insert(f.sha256) {
+                continue;
+            }
+            // Checked in full first: a half-written entry would spoil the whole backup.
+            if vault.blob_is_intact(&f.sha256) {
+                entry(&mut w, &format!("blobs/{}", hex::encode(f.sha256)), &mut vault.open_blob(&f.sha256)?)?;
+            } else {
+                missing.push(format!("the stored copy of {:?} is damaged or missing", f.path));
+            }
         }
     }
     for kind in KINDS {
         for id in vault.ids(kind)? {
-            let name = format!("{kind}/{}", hex::encode(id));
-            entry(&mut w, &name, &mut &vault.must(&name)?[..])?;
+            if let Ok(data) = vault.object(kind, &id) {
+                entry(&mut w, &format!("{kind}/{}", hex::encode(id)), &mut &data[..])?;
+            }
         }
     }
     w.write_all(&0u16.to_be_bytes())?;
     w.finish()?.flush()?;
-    Ok(())
+    Ok(missing)
 }
 
 /// Reads one entry's chunks as a stream.
@@ -82,17 +97,9 @@ impl<R: Read> Read for Chunks<'_, R> {
     }
 }
 
-/// Restore into a new directory. If anything fails, the half-written vault is removed.
+/// Restore into a new or empty folder. The vault appears only when everything is in place;
+/// an interrupted or failed restore can simply be run again.
 pub fn restore(input: impl Read, words: &str, dir: &Path, passphrase: &str) -> Result<Vault> {
-    if dir.exists() {
-        return Err(Error::Input("restore needs a directory that does not exist yet".into()));
-    }
-    restore_into(input, words, dir, passphrase).inspect_err(|_| {
-        let _ = std::fs::remove_dir_all(dir);
-    })
-}
-
-fn restore_into(input: impl Read, words: &str, dir: &Path, passphrase: &str) -> Result<Vault> {
     let (master, backup_key) = identity(words)?;
     let mut input = input;
     let mut magic = [0u8; 5];
@@ -101,8 +108,26 @@ fn restore_into(input: impl Read, words: &str, dir: &Path, passphrase: &str) -> 
         return Err(bad("not a backup file"));
     }
     let mut r = OpenReader::new(&backup_key, "backup", input)?;
-    // Authenticate the identity before touching the disk.
-    let mut vault: Option<Vault> = None;
+    let mut draft = None;
+    match fill(&mut r, &mut draft, &master.public(), words, dir, passphrase) {
+        Ok(()) => draft.ok_or_else(|| bad("empty backup"))?.publish(),
+        Err(e) => {
+            if let Some(d) = draft {
+                d.discard();
+            }
+            Err(e)
+        }
+    }
+}
+
+fn fill<R: Read>(
+    r: &mut OpenReader<R>,
+    draft: &mut Option<Draft>,
+    owner: &PublicKeys,
+    words: &str,
+    dir: &Path,
+    passphrase: &str,
+) -> Result<()> {
     loop {
         let mut n = [0u8; 2];
         r.read_exact(&mut n)?;
@@ -116,20 +141,21 @@ fn restore_into(input: impl Read, words: &str, dir: &Path, passphrase: &str) -> 
         let mut name = vec![0u8; n];
         r.read_exact(&mut name)?;
         let name = String::from_utf8(name).map_err(|_| bad("backup entry name"))?;
-        let mut data = Chunks { r: &mut r, left: 0, done: false };
+        let mut data = Chunks { r, left: 0, done: false };
         if name == "identity" {
             let mut b = Vec::new();
             data.take(8192).read_to_end(&mut b)?;
             let v = cbor::decode(&b)?;
             let f = v.fields(2)?;
             let stored = PublicKeys { p256: f[0].b()?.to_vec(), mldsa: f[1].b()?.to_vec() };
-            if stored != master.public() || vault.is_some() {
+            if stored != *owner || draft.is_some() {
                 return Err(Error::Crypto("backup identity does not match the recovery words".into()));
             }
-            vault = Some(Vault::create_with_words(dir, passphrase, words)?);
+            // Nothing touched the disk before the backup proved to belong to these words.
+            *draft = Some(Draft::new(dir, passphrase, words)?);
             continue;
         }
-        let v = vault.as_mut().ok_or_else(|| bad("backup order"))?;
+        let v = &mut draft.as_mut().ok_or_else(|| bad("backup order"))?.vault;
         if let Some(h) = name.strip_prefix("blobs/") {
             let expected = id_from_hex(h)?;
             if v.store_blob(&mut data)?.1 != expected {
@@ -163,5 +189,5 @@ fn restore_into(input: impl Read, words: &str, dir: &Path, passphrase: &str) -> 
     if r.read(&mut [0u8; 1])? != 0 {
         return Err(bad("data after the end of the backup"));
     }
-    vault.ok_or_else(|| bad("empty backup"))
+    Ok(())
 }

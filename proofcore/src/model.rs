@@ -10,6 +10,7 @@ pub const VERSION: u64 = 1;
 pub const SUITE: u64 = 1;
 pub const MAX_MESSAGE: usize = 4096;
 pub const MAX_PARENTS: usize = 64;
+pub const MAX_RENEWAL_PROOFS: usize = 1000;
 
 fn header<'a>(v: &'a Value, kind: &str, n: usize) -> Result<&'a [Value]> {
     let f = v.fields(n)?;
@@ -272,7 +273,11 @@ impl Renewal {
     pub fn decode(b: &[u8]) -> Result<Self> {
         let v = cbor::decode(b)?;
         let f = header(&v, "proof/v1/renew", 5)?;
-        Ok(Self { head: f[2].arr()?, proof_hashes: hashes(&f[3])?, created: f[4].u()? })
+        let proof_hashes = hashes(&f[3])?;
+        if proof_hashes.len() > MAX_RENEWAL_PROOFS {
+            return Err(bad("renewal proof list too long"));
+        }
+        Ok(Self { head: f[2].arr()?, proof_hashes, created: f[4].u()? })
     }
 }
 
@@ -320,7 +325,17 @@ pub fn normalize_path(p: &str) -> Result<String> {
     if p.chars().any(|c| c.is_control() || bidi(c) || c == '\\' || c == ':') {
         return reject("character");
     }
-    if p.split('/').any(|c| c.is_empty() || c == "." || c == ".." || c.len() > 255) {
+    // Windows strips trailing dots/spaces and reserves device names, with or without an extension.
+    let reserved = |c: &str| {
+        let base = c.split('.').next().unwrap_or("").to_ascii_uppercase();
+        matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+            || (base.len() == 4
+                && (base.starts_with("COM") || base.starts_with("LPT"))
+                && matches!(base.as_bytes()[3], b'1'..=b'9'))
+    };
+    if p.split('/').any(|c| {
+        c.is_empty() || c == "." || c == ".." || c.len() > 255 || c.ends_with('.') || c.ends_with(' ') || reserved(c)
+    }) {
         return reject("component");
     }
     Ok(p)

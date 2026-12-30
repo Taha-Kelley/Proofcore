@@ -732,6 +732,8 @@ fn backup_restore_idle_lock_and_devices() {
     let backup_path = tmp.path().join("backup.bin");
     let saved = state.export_backup(&backup_path.to_string_lossy()).unwrap();
     assert!(saved.bytes > 0);
+    assert!(saved.warnings.is_empty(), "{:?}", saved.warnings);
+    assert!(state.check_vault(true).unwrap().is_empty());
     let backup_bytes = fs::read(&backup_path).unwrap();
     assert!(backup_bytes.starts_with(b"PSBK1"));
     assert!(!backup_bytes.windows(6).any(|w| w == b"hello "), "backup must be encrypted");
@@ -833,4 +835,49 @@ fn backup_restore_idle_lock_and_devices() {
         .flatten()
         .any(|e| e.file_name().to_string_lossy().starts_with("vault.previous-"));
     assert!(kept_aside, "the previous vault folder must be kept aside, not deleted");
+}
+
+
+#[test]
+fn check_vault_reports_damage_backup_warns_and_unfinished_restore_retries() {
+    let tmp = tempfile::tempdir().unwrap();
+    let state = AppState::new(tmp.path().join("app-a"));
+    state.save_settings(&offline_settings()).unwrap();
+    let created = state.create_vault(PASS).unwrap();
+    let folder = make_project(tmp.path());
+    state
+        .register("demo", "health test", vec![], vec![folder.to_string_lossy().to_string()])
+        .unwrap();
+    assert!(state.check_vault(false).unwrap().is_empty());
+    assert!(state.check_vault(true).unwrap().is_empty());
+
+    let backup_path = tmp.path().join("backup.bin");
+    let saved = state.export_backup(&backup_path.to_string_lossy()).unwrap();
+    assert!(saved.warnings.is_empty());
+
+    // Remove one stored blob: both the health check and the next backup must report it.
+    let blob_dir = state.vault_dir().join("blobs");
+    let blob = fs::read_dir(&blob_dir)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    fs::remove_file(&blob).unwrap();
+    assert!(!state.check_vault(true).unwrap().is_empty());
+    let broken_path = tmp.path().join("incomplete.bin");
+    let incomplete = state.export_backup(&broken_path.to_string_lossy()).unwrap();
+    assert!(!incomplete.warnings.is_empty());
+    assert!(incomplete.warnings.iter().any(|w| w.contains("damaged or missing")));
+
+    // A restore interrupted after creating its draft can be retried without "replace existing".
+    let state_b = AppState::new(tmp.path().join("app-b"));
+    state_b.save_settings(&offline_settings()).unwrap();
+    fs::create_dir_all(state_b.vault_dir()).unwrap();
+    fs::write(state_b.vault_dir().join("unfinished"), b"").unwrap();
+    let restored = state_b
+        .restore_backup(&backup_path.to_string_lossy(), &created.words, NEW_PASS, false)
+        .unwrap();
+    assert_eq!(restored.fingerprint, created.fingerprint);
+    assert!(state_b.check_vault(true).unwrap().is_empty());
 }

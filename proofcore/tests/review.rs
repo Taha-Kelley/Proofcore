@@ -115,7 +115,7 @@ fn a_lying_calendar_does_not_block_the_honest_one() {
     let head = w.register("p", inputs(&[("a", b"2".to_vec())]), "").unwrap();
     let id: [u8; 32] = hex::decode(&head).unwrap().try_into().unwrap();
     let evil = [cals[1].clone()];
-    let header = TrustedHeaders::parse(&format!("tip 2000\n1000 {}", hex::encode(mine(&[5; 32], T).0))).unwrap();
+    let header = TrustedHeaders::parse(&format!("1000 {}", hex::encode(mine(&[5; 32], T).0))).unwrap();
     w.anchor(&net, &evil, false).unwrap();
     let before = w.proofs(&id).unwrap();
     w.upgrade(&net, Some(&header), &[]).unwrap();

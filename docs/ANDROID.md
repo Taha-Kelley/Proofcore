@@ -2,7 +2,7 @@
 
 ProofCore has an Android target built with Tauri v2. The same React frontend and Rust core run on the phone; `gui/src-tauri/src/locations.rs` adds SAF (Storage Access Framework) file access, and `gui/src-tauri/src/lib.rs` sets `FLAG_SECURE` on the Android window.
 
-Version 0.1.0 was tested as a **debug APK** on one physical device. Release signing, store packaging and other devices are not included.
+Version 0.1.0 was tested as a **debug APK** on one physical device. The 0.2.0 debug APK was rebuilt with the same toolchain, but was not reinstalled or re-exercised on a device in this pass. Release signing, store packaging and other devices are not included.
 
 ## Prerequisites
 
@@ -72,7 +72,9 @@ ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
 
 ## Test record (debug build on a physical device)
 
-The following was exercised on a Samsung SM-A366B (Android 17 / API 37, arm64-v8a) with a debug APK built with NDK 29, SDK platform 37, build-tools 37 and JDK 17, driven through `adb` and the accessibility tree:
+The 0.2.0 debug APK was rebuilt with NDK 29, SDK platform 37, build-tools 37 and JDK 17 (`app-universal-debug.apk`, 244,998,425 bytes; the debug APK is unstripped and large). No device was connected during the 0.2.0 build, so it was not installed or exercised on a phone. The on-device record below is from the 0.1.0 debug APK and was not repeated for 0.2.0.
+
+The following was exercised on a Samsung SM-A366B (Android 17 / API 37, arm64-v8a) with the 0.1.0 debug APK built with NDK 29, SDK platform 37, build-tools 37 and JDK 17, driven through `adb` and the accessibility tree:
 
 - Cold launch renders the Welcome screen.
 - `FLAG_SECURE` works: `adb exec-out screencap` returns a black frame for the app window (only system bars are drawn), and the window flags contain `0x2000`.
@@ -92,7 +94,7 @@ Two device-only bugs were found and fixed during that run: a background sync eve
 ## Limitations
 
 - **Debug only:** only a debug APK was built and installed. There is no release APK/AAB, no signing config, no Play Store packaging and no obfuscation. Debug builds are large and include debug symbols.
-- **One device:** only a Samsung SM-A366B on Android 17 / API 37 (arm64-v8a) was tested. Android versions below 15, other devices and other ABIs (armv7, x86_64) were not run.
+- **One device, 0.1.0 record:** only a Samsung SM-A366B on Android 17 / API 37 (arm64-v8a) was tested, using the 0.1.0 debug APK. The 0.2.0 APK was rebuilt but not re-tested on the phone. Android versions below 15, other devices and other ABIs (armv7, x86_64) were not run.
 - **No on-device `VALID`:** a fresh timestamp stays `PENDING` until confirmed in a Bitcoin block (hours). The `VALID` path was verified in Rust integration tests with a local RFC 3161 authority and in the browser UI harness with mocked IPC; it was not observed on the phone with a confirmed Bitcoin proof.
 - **Live explorer/header upgrade:** the phone reached the network for calendar submission and online verification, but no proof was old enough to be confirmed in a block, so real Bitcoin block-header upgrades and explorer agreement were not exercised on the device.
 - **No screenshots on device:** `FLAG_SECURE` blocks screenshots by design; UI checks on the phone used the accessibility tree.

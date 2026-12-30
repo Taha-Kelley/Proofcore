@@ -1,7 +1,7 @@
 {
   "name": "proofcore-gui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ProofCore desktop and Android interface (Tauri v2 + React)",
   "author": "Taha-Kelley (https://github.com/Taha-Kelley)",
   "license": "Apache-2.0",

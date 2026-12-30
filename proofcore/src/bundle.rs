@@ -3,13 +3,14 @@
 use crate::anchors::{ots, Proof};
 use crate::cbor::{self, bytes, text, Value};
 use crate::crypto::Hash;
-use crate::error::{bad, Result};
+use crate::error::{bad, Error, Result};
 use crate::model::{hash_list, hashes, FileEntry, Signed, VERSION};
+use crate::seal::read_full;
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom, Write};
 use zip::write::SimpleFileOptions;
 
-pub const MAX_INDEX: u64 = 64 * 1024 * 1024;
+pub const MAX_INDEX: u64 = 128 * 1024 * 1024;
 pub const SPEC: &str = include_str!("../SPEC.md");
 pub const VERIFY_PY: &str = include_str!("../verify.py");
 
@@ -86,7 +87,14 @@ impl Bundle {
                 })
                 .collect::<Result<_>>()?,
         };
-        if b.certs.len() > 1000 || b.records.len() > 10_000 || b.files.len() > 100_000 || b.proofs.len() > 200_000 {
+        if b.certs.len() > 1000
+            || b.records.len() > 10_000
+            || b.files.len() > 100_000
+            || b.proofs.len() > 200_000
+            || b.revocations.len() > 1000
+            || b.witnesses.len() > 1000
+            || b.renewals.len() > 1000
+        {
             return Err(bad("bundle limits"));
         }
         Ok(b)
@@ -185,7 +193,19 @@ pub fn write<W: Write + Seek>(
     }
     for (i, f) in bundle.files.iter().enumerate() {
         z.start_file(format!("files/{}", f.index), opt)?;
-        std::io::copy(&mut open_file(i)?, &mut z)?;
+        // Told apart from a failure to write the bundle, such as a full disk.
+        let damaged = |e: &dyn std::fmt::Display| {
+            Error::Crypto(format!("the stored copy of {:?} is damaged or missing: {e}", f.entry.path))
+        };
+        let mut source = open_file(i).map_err(|e| damaged(&e))?;
+        let mut buf = vec![0; 64 * 1024];
+        loop {
+            let n = read_full(&mut source, &mut buf).map_err(|e| damaged(&e))?;
+            if n == 0 {
+                break;
+            }
+            z.write_all(&buf[..n])?;
+        }
     }
     z.finish()?;
     Ok(())

@@ -4,9 +4,10 @@
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | Yes |
+| 0.2.x | Yes |
+| 0.1.x | No (superseded; upgrade to 0.2.0 for the audit fixes) |
 
-ProofCore 0.1.0 is an early release. The core format and security policy may change before 1.0.
+ProofCore 0.2.0 is an early release. The core format and security policy may change before 1.0.
 
 ## Reporting a vulnerability
 
@@ -16,13 +17,16 @@ Never include recovery words, passphrases, private keys, real vault folders or o
 
 ## Known security findings
 
-A 540-case time-forgery audit of the Rust and Python verifiers is published in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) with full results in `gui/audit/results.csv` and `gui/audit/results.json`. Three findings are confirmed and remain unfixed in the untouched core at version 0.1.0:
+A 540-case time-forgery audit of the Rust and Python verifiers at version 0.1.0 is published in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) with the baseline results in `gui/audit/results.csv` and `gui/audit/results.json`. ProofCore 0.2.0 applies targeted fixes with regression tests:
 
-- **F1 (High):** the `tip` line in a headers file is trusted without supporting headers, so a single header can claim 6+ confirmations.
-- **F2 (High):** headers are validated independently without chain/consensus-time checks; the default `1e12` difficulty floor is about two orders of magnitude below 2026 Bitcoin difficulty; explorers are trusted without matching returned block hashes to headers.
-- **F3 (Medium/Low):** Windows reserved device names and trailing dots/spaces are accepted in bundle paths.
+- **F1 (High) — fixed:** `tip` is only a consistency check and must equal the highest header present; confirmations are counted from contiguous `prev_hash`-linked headers in both verifiers. Spoofed tips and duplicate heights are refused.
+- **F2 (High) — partially mitigated, still open:** header timestamps more than 7200 s ahead of the verifier's clock are rejected, explorer headers must hash to the returned block hash, and confirmations require linked headers. Median-time-past, cumulative work, retargeting, chain selection, a chain-derived difficulty floor (the default stays `1e12`, about two orders of magnitude below 2026 Bitcoin difficulty) and independent explorer trust are still missing. Do not treat F2 as closed.
+- **F3 (Medium/Low) — fixed:** Windows reserved device names (case-insensitive, with or without an extension) and trailing dots/spaces are rejected in bundle paths.
+- **F4 (Low) — limits and documented semantics:** renewal `proof_hashes` are capped at 1,000 32-byte hashes in both verifiers; membership in the current bundle is intentionally not required because proof bytes change on upgrade, and `SPEC.md` documents this. It has no effect on proven time.
+- **F5 (Low) — fixed:** duplicate header heights and conflicting `tip` lines are rejected.
+- **F8 (DoS) — fixed:** revocations, witnesses and renewals are capped at 1,000 each in both verifiers.
 
-Additional low/info findings (F4–F10) cover renewal `proof_hashes` validation, duplicate header heights, Rust/Python differences on malformed RFC 3161 tokens, TSA revocation/future `genTime`, document-count limits and unsigned proof fields. No human expert has audited this code. Do not rely on ProofCore 0.1.0 for high-value legal or commercial claims without an independent review and the mitigations discussed in the audit.
+Open or accepted findings: **F6** (Rust/Python differences on malformed RFC 3161 tokens), **F7** (RFC 3161 revocation and future `genTime`), **F9** (revocation only for the target certificate) and **F10** (proofs are unsigned external evidence). No human expert has audited this code. Do not rely on ProofCore 0.2.0 for high-value legal or commercial claims without an independent review and the remaining mitigations discussed in the audit.
 
 ## Scope and data handling
 

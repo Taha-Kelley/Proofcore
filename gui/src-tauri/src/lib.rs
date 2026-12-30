@@ -38,6 +38,7 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
         commands::sync_now,
         commands::update_settings,
         commands::export_backup,
+        commands::check_vault,
         commands::list_devices,
         commands::revoke_device,
         commands::save_revocation_file,

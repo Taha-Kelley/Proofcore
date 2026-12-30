@@ -101,6 +101,7 @@ export interface ExportResult {
 export interface SavedFile {
   location: string
   bytes: number
+  warnings?: string[]
 }
 
 export interface AddWitnessResult {
@@ -232,6 +233,7 @@ export const api = {
   updateSettings: (explorers: string[], calendars: string[], tsaUrl: string) =>
     call<Settings>("update_settings", { explorers, calendars, tsaUrl }),
   exportBackup: (location: string) => call<SavedFile>("export_backup", { location }),
+  checkVault: (files: boolean) => call<string[]>("check_vault", { files }),
   listDevices: () => call<DeviceInfo[]>("list_devices"),
   revokeDevice: (words: string, certId: string, location: string) =>
     call<SavedFile>("revoke_device", { words, certId, location }),
