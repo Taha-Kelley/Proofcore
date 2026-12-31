@@ -15,7 +15,11 @@ Built with **Rust · Tauri v2 · React 19 · TypeScript · Tailwind CSS v4**, de
 
 ## Demo video
 
-Watch the 2.5-minute Persian demo video: [ProofCore Demo Video — Persian (MP4)](https://github.com/Taha-Kelley/Proofcore/releases/download/demo-v1/ProofCore-Demo-FA.mp4) · [source project](https://github.com/Taha-Kelley/Proofcore/releases/download/demo-v1/ProofCore-Demo-Source.zip). No voice-over; Persian captions and an original soundtrack.
+Watch the 2.5-minute ProofCore demo video — no voice-over, original soundtrack, fast left/right motion:
+
+- [Persian version (MP4)](https://github.com/Taha-Kelley/Proofcore/releases/download/demo-v1/ProofCore-Demo-FA.mp4) — Persian captions and RTL layout.
+- [English version (MP4)](https://github.com/Taha-Kelley/Proofcore/releases/download/demo-v1/ProofCore-Demo-EN.mp4) — English captions and LTR layout.
+- [Remotion source project](https://github.com/Taha-Kelley/Proofcore/releases/download/demo-v1/ProofCore-Demo-Source.zip) — both compositions (`ProofCoreDemo`, `ProofCoreDemoEN`).
 
 ## Highlights
 
