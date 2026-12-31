@@ -13,6 +13,10 @@ Built with **Rust · Tauri v2 · React 19 · TypeScript · Tailwind CSS v4**, de
 | --- | --- |
 | ![ProofCore Projects screen in light theme](docs/screenshots/projects-desktop.png) | ![ProofCore Projects screen in dark theme](docs/screenshots/projects-dark-initial-desktop.png) |
 
+## Demo video
+
+Watch the 2.5-minute Persian demo video: [ProofCore Demo Video — Persian (MP4)](https://github.com/Taha-Kelley/Proofcore/releases/download/demo-v1/ProofCore-Demo-FA.mp4) · [source project](https://github.com/Taha-Kelley/Proofcore/releases/download/demo-v1/ProofCore-Demo-Source.zip). No voice-over; Persian captions and an original soundtrack.
+
 ## Highlights
 
 - **Proof, not promises.** SHA-256 + SHA3-256 file hashing, Merkle roots, hybrid ECDSA P-256 + ML-DSA-65 signatures, device certificates and revocation are specified byte-for-byte in [`proofcore/SPEC.md`](proofcore/SPEC.md).
